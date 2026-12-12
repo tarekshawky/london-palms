@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "london-palms",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "london-palms" }],
+  // Resizes and converts images for next/image.
+  "images": { "binding": "IMAGES" },
+  // The site's content: pages, settings, admins, inquiries, sessions (see src/lib/store.ts).
+  // No IDs needed: Wrangler creates the database and namespace on the first deploy.
+  "d1_databases": [{ "binding": "LP_DB", "database_name": "london-palms" }],
+  // Uploaded images.
+  "kv_namespaces": [{ "binding": "LP_FILES" }],
+  "observability": { "enabled": true }
+}

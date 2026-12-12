@@ -7,9 +7,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/images/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] }];
   },
-  async rewrites() {
-    return [{ source: "/favicon.ico", destination: "/images/favicon.png" }];
-  },
   turbopack: {
     rules: {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
@@ -17,6 +14,8 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // Browsers ask for /favicon.ico on their own; pages link the real icon directly.
+      { source: "/favicon.ico", destination: "/images/favicon.png", permanent: true },
       {
         source: "/",
         has: [{ type: "header", key: "accept-language", value: "ar.*" }],

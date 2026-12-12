@@ -6,10 +6,12 @@
     "dev": "NODE_OPTIONS=--disable-warning=ExperimentalWarning next dev",
     "build": "NODE_OPTIONS=--disable-warning=ExperimentalWarning next build",
     "start": "NODE_OPTIONS=--disable-warning=ExperimentalWarning next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
-    "@netlify/blobs": "^11.1.13",
+    "@opennextjs/cloudflare": "^1.21.0",
     "next": "16.5.1",
     "nodemailer": "^10.6.6",
     "react": "19.3.1",
@@ -24,6 +26,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.173.1"
   }
 }

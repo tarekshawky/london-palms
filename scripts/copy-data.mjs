@@ -6,11 +6,15 @@
  *     Converts the old SQLite database (data/london-palms.db and data/uploads) into the
  *     file store the site now uses (data/store). Run once, after updating from the SQLite version.
  *
- *   NETLIFY_SITE_ID=... NETLIFY_AUTH_TOKEN=... node scripts/copy-data.mjs --netlify
- *     Uploads everything in data/store to the live site's Netlify Blobs, replacing what is there.
- *     Signed-in sessions are not copied: everyone signs in again.
+ *   npx wrangler login
+ *   node scripts/copy-data.mjs --cloudflare
+ *     Uploads everything in data/store to the live site on Cloudflare (D1 database "london-palms" and
+ *     the LP_FILES KV namespace), replacing what is there. Deploy the site once first, so they exist.
+ *     Signed-in sessions are not copied: everyone signs in again. Add --local to fill `wrangler dev`'s copy instead.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const DATA = process.env.DATA_DIR || path.join(process.cwd(), "data");
@@ -47,26 +51,27 @@ async function fromSqlite() {
   console.log(`Converted ${pages.length} pages, ${media.items.length} media, ${inquiries.items.length} inquiries, ${admins.items.length} admins and ${files.length} uploaded files into ${STORE}.`);
 }
 
-async function toNetlify() {
-  const { NETLIFY_SITE_ID: siteID, NETLIFY_AUTH_TOKEN: token } = process.env;
-  if (!siteID || !token) throw new Error("Set NETLIFY_SITE_ID and NETLIFY_AUTH_TOKEN first.");
-  if (!existsSync(path.join(STORE, "settings"))) throw new Error(`Nothing to upload in ${STORE}; run this script without --netlify first.`);
-  const { getStore } = await import("@netlify/blobs");
-  // NETLIFY_API_URL is only for testing against a local Blobs server; leave it unset.
-  const store = getStore({ name: "london-palms", consistency: "strong", siteID, token, apiURL: process.env.NETLIFY_API_URL });
-  const keys = [...readdirSync(STORE).filter((k) => k !== "uploads" && k !== "sessions"),
-    ...(existsSync(path.join(STORE, "uploads")) ? readdirSync(path.join(STORE, "uploads")).map((f) => `uploads/${f}`) : [])];
+async function toCloudflare() {
+  if (!existsSync(path.join(STORE, "settings"))) throw new Error(`Nothing to upload in ${STORE}; run this script without --cloudflare first.`);
+  const where = process.argv.includes("--local") ? "--local" : "--remote";
+  const wrangler = (...args) => execFileSync("npx", ["wrangler", ...args, where], { stdio: "inherit" });
+  const q = (v) => `'${v.replaceAll("'", "''")}'`;
   // Settings last: the site treats it as the sign that its content is complete.
-  keys.sort((a, b) => (a === "settings") - (b === "settings"));
-  for (const key of keys) {
-    const bytes = readFileSync(path.join(STORE, ...key.split("/")));
-    await store.set(key, new Uint8Array(bytes).buffer);
-    console.log(`uploaded ${key}`);
-  }
-  console.log(`Done: ${keys.length} items are now on Netlify.`);
+  const docs = readdirSync(STORE).filter((k) => k !== "uploads" && k !== "sessions").sort((a, b) => (a === "settings") - (b === "settings"));
+  const sql = [
+    "CREATE TABLE IF NOT EXISTS store (key TEXT PRIMARY KEY, value TEXT NOT NULL, etag TEXT NOT NULL);",
+    ...docs.map((k) => `INSERT INTO store (key, value, etag) VALUES (${q(k)}, ${q(readFileSync(path.join(STORE, k), "utf8"))}, ${q(crypto.randomUUID())})
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value, etag = excluded.etag;`),
+  ].join("\n");
+  const file = path.join(mkdtempSync(path.join(tmpdir(), "lp-")), "content.sql");
+  writeFileSync(file, sql);
+  wrangler("d1", "execute", "london-palms", "--file", file, "--yes");
+  const uploads = existsSync(path.join(STORE, "uploads")) ? readdirSync(path.join(STORE, "uploads")) : [];
+  for (const f of uploads) wrangler("kv", "key", "put", `uploads/${f}`, "--path", path.join(STORE, "uploads", f), "--binding", "LP_FILES");
+  console.log(`Done: ${docs.join(", ")} and ${uploads.length} uploaded files are now on Cloudflare${where === "--local" ? " (local copy)" : ""}.`);
 }
 
-(process.argv.includes("--netlify") ? toNetlify() : fromSqlite()).catch((e) => {
+(process.argv.includes("--cloudflare") ? toCloudflare() : fromSqlite()).catch((e) => {
   console.error(e.message);
   process.exit(1);
 });

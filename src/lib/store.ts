@@ -2,11 +2,12 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getStore } from "@netlify/blobs";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /**
- * Where the site keeps its data. On Netlify the disk is read-only, so everything goes to Netlify Blobs;
- * anywhere else (npm run dev, a server with a disk) it is plain files under DATA_DIR.
+ * Where the site keeps its data. On Cloudflare Workers there is no disk, so JSON documents go to a D1 database
+ * (binding LP_DB) and uploaded images to Workers KV (binding LP_FILES); anywhere else (npm run dev, a server
+ * with a disk) everything is plain files under DATA_DIR.
  * `put` with `etag` only writes if the value is unchanged since it was read; `etag: null` only if it does not exist yet.
  */
 export interface Backend {
@@ -15,33 +16,58 @@ export interface Backend {
   del(key: string): Promise<void>;
 }
 
-const onNetlify = () => Boolean((globalThis as { netlifyBlobsContext?: unknown }).netlifyBlobsContext || process.env.NETLIFY_BLOBS_CONTEXT);
-
-export const STORE_NAME = "london-palms";
-
-// Storage calls go through the original fetch, not Next.js' caching wrapper, and each response is read in full
-// before Blobs sees it: inside the Next.js server, cancelling an unread response body (which Blobs does on 404)
-// can wait forever and hang the page.
-const plainFetch: typeof fetch = async (input, init) => {
-  const raw = (globalThis.fetch as typeof fetch & { _nextOriginalFetch?: typeof fetch })._nextOriginalFetch ?? globalThis.fetch;
-  const res = await raw(input, init);
-  const body = [101, 204, 205, 304].includes(res.status) ? null : await res.arrayBuffer();
-  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+/* Just the parts of the Cloudflare bindings used here. */
+type D1 = {
+  prepare(sql: string): { bind(...v: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<{ meta: { changes: number } }> } };
+  exec(sql: string): Promise<unknown>;
+};
+type KV = {
+  get(key: string, type: "arrayBuffer"): Promise<ArrayBuffer | null>;
+  put(key: string, value: ArrayBuffer | string): Promise<void>;
+  delete(key: string): Promise<void>;
 };
 
-export function blobsBackend(options?: { siteID: string; token: string }): Backend {
-  const store = getStore({ name: STORE_NAME, consistency: "strong", fetch: plainFetch, ...options });
+const onCloudflare = () => typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+
+export function cloudflareBackend(): Backend {
+  const env = () => getCloudflareContext().env as unknown as { LP_DB: D1; LP_FILES: KV };
+  let table: Promise<unknown> | undefined;
+  const db = async () => {
+    table ??= env().LP_DB.exec("CREATE TABLE IF NOT EXISTS store (key TEXT PRIMARY KEY, value TEXT NOT NULL, etag TEXT NOT NULL)")
+      .catch((e) => { table = undefined; throw e; });
+    await table;
+    return env().LP_DB;
+  };
+  // Uploaded images are large and never change once saved, so they go to KV; everything else needs D1's safe updates.
+  const isFile = (key: string) => key.startsWith("uploads/");
   return {
     async get(key) {
-      const r = await store.getWithMetadata(key, { type: "arrayBuffer" });
-      return r ? { data: Buffer.from(r.data), etag: r.etag ?? "" } : null;
+      if (isFile(key)) {
+        const data = await env().LP_FILES.get(key, "arrayBuffer");
+        return data ? { data: Buffer.from(data), etag: "" } : null;
+      }
+      const row = await (await db()).prepare("SELECT value, etag FROM store WHERE key = ?").bind(key).first<{ value: string; etag: string }>();
+      return row ? { data: Buffer.from(row.value, "utf8"), etag: row.etag } : null;
     },
     async put(key, data, etag) {
-      const body = typeof data === "string" ? data : new Uint8Array(data).buffer;
-      const cond = etag === null ? { onlyIfNew: true } : etag ? { onlyIfMatch: etag } : {};
-      return (await store.set(key, body, cond)).modified;
+      if (isFile(key)) {
+        await env().LP_FILES.put(key, typeof data === "string" ? data : new Uint8Array(data).buffer);
+        return true;
+      }
+      const value = typeof data === "string" ? data : data.toString("utf8");
+      const next = crypto.randomUUID();
+      const d = await db();
+      const q = etag === null
+        ? d.prepare("INSERT OR IGNORE INTO store (key, value, etag) VALUES (?1, ?2, ?3)").bind(key, value, next)
+        : etag
+          ? d.prepare("UPDATE store SET value = ?2, etag = ?3 WHERE key = ?1 AND etag = ?4").bind(key, value, next, etag)
+          : d.prepare("INSERT INTO store (key, value, etag) VALUES (?1, ?2, ?3) ON CONFLICT (key) DO UPDATE SET value = ?2, etag = ?3").bind(key, value, next);
+      return (await q.run()).meta.changes > 0;
     },
-    del: (key) => store.delete(key),
+    async del(key) {
+      if (isFile(key)) await env().LP_FILES.delete(key);
+      else await (await db()).prepare("DELETE FROM store WHERE key = ?").bind(key).run();
+    },
   };
 }
 
@@ -75,7 +101,7 @@ export function fileBackend(dir: string): Backend {
 
 const DATA_DIR = process.env.DATA_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "data");
 const cached = globalThis as unknown as { __lpBackend?: Backend };
-export const backend = () => (cached.__lpBackend ??= onNetlify() ? blobsBackend() : fileBackend(path.join(DATA_DIR, "store")));
+export const backend = () => (cached.__lpBackend ??= onCloudflare() ? cloudflareBackend() : fileBackend(path.join(DATA_DIR, "store")));
 
 /* ---------- JSON documents ---------- */
 
