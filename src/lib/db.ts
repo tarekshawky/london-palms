@@ -1,124 +1,132 @@
 import "server-only";
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { cache } from "react";
 import { hashPassword } from "./password";
 import { defaultSettings, seedMedia, seedPages } from "./seed";
-import { ROLE_PERMS, type Admin, type Inquiry, type Lang, type Media, type Page, type Perm, type Role, type ServiceKey, type Settings } from "./types";
+import { backend, readJson, updateJson } from "./store";
+import { ROLE_PERMS, type Admin, type Inquiry, type Media, type Page, type Settings } from "./types";
 
-export const DATA_DIR = process.env.DATA_DIR || path.join(/* turbopackIgnore: true */ process.cwd(), "data");
-export const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
+/*
+ * The site's data, as a few JSON documents:
+ *   pages      every page in menu order, with its draft and (once published) live version
+ *   settings   site-wide settings
+ *   media      the media library; the uploaded files themselves are under uploads/<name>
+ *   inquiries  messages from the contact form
+ *   admins     dashboard accounts, with password hashes
+ *   sessions/<sha256 of token>   one per signed-in browser
+ */
 
-function open() {
-  mkdirSync(UPLOAD_DIR, { recursive: true });
-  const db = new DatabaseSync(path.join(DATA_DIR, "london-palms.db"));
-  db.exec(`
-    PRAGMA busy_timeout = 5000;
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-    CREATE TABLE IF NOT EXISTS pages (slug TEXT PRIMARY KEY, pos INTEGER NOT NULL, draft TEXT NOT NULL, live TEXT);
-    CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS media (id INTEGER PRIMARY KEY, url TEXT UNIQUE NOT NULL, name TEXT NOT NULL, uploaded INTEGER NOT NULL);
-    CREATE TABLE IF NOT EXISTS inquiries (
-      id INTEGER PRIMARY KEY, lang TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,
-      service TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS admins (
-      id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, hash TEXT NOT NULL,
-      role TEXT NOT NULL, perms TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
-    );
-    CREATE TABLE IF NOT EXISTS sessions (
-      token_hash TEXT PRIMARY KEY, admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE, expires INTEGER NOT NULL
-    );
-  `);
+export type PageRec = { slug: string; draft: Page; live: Page | null };
+export type AdminRec = Admin & { hash: string; epoch: number };
+type List<T> = { next: number; items: T[] };
 
-  // First run only, so pages deleted in the dashboard stay deleted.
-  if (!db.prepare("SELECT 1 FROM kv WHERE key = 'settings'").get()) {
-    seedPages.forEach((p, i) => {
-      const json = JSON.stringify(p);
-      db.prepare("INSERT OR IGNORE INTO pages VALUES (?, ?, ?, ?)").run(p.slug, i, json, p.published ? json : null);
+export type Docs = {
+  pages: PageRec[];
+  settings: Settings;
+  media: List<Media>;
+  inquiries: List<Inquiry>;
+  admins: List<AdminRec>;
+};
+
+const empty: { [K in keyof Docs]: () => Docs[K] } = {
+  pages: () => [],
+  settings: () => ({ ...defaultSettings }),
+  media: () => ({ next: 1, items: [] }),
+  inquiries: () => ({ next: 1, items: [] }),
+  admins: () => ({ next: 1, items: [] }),
+};
+
+/** Creates the starting content the first time the site runs, and the first admin from ADMIN_EMAIL / ADMIN_PASSWORD. */
+async function setUp() {
+  if (!(await readJson("settings"))) {
+    // Pages and media first: settings is the marker that setting up finished, so a failed attempt is retried.
+    await updateJson("pages", empty.pages, (pages) => {
+      if (!pages.length) for (const p of seedPages) pages.push({ slug: p.slug, draft: p, live: p.published ? p : null });
     });
-    for (const [url, name] of seedMedia) db.prepare("INSERT OR IGNORE INTO media (url, name, uploaded) VALUES (?, ?, 0)").run(url, name);
-    db.prepare("INSERT OR IGNORE INTO kv VALUES ('settings', ?)").run(JSON.stringify(defaultSettings));
-  }
-  // Adding and deleting pages and blocks became separate permissions: give them to the admins who could already do so.
-  if (!db.prepare("SELECT 1 FROM kv WHERE key = 'perms-v2'").get()) {
-    for (const a of db.prepare("SELECT id, perms FROM admins").all() as { id: number; perms: string }[]) {
-      const perms = JSON.parse(a.perms) as string[];
-      if (perms.includes("edit") && !perms.includes("create")) perms.push("create");
-      if (perms.includes("publish") && !perms.includes("delete")) perms.push("delete");
-      db.prepare("UPDATE admins SET perms = ? WHERE id = ?").run(JSON.stringify(perms), a.id);
-    }
-    db.prepare("INSERT INTO kv VALUES ('perms-v2', '1')").run();
-  }
-  // Client inquiries became a permission; everyone could see them before.
-  if (!db.prepare("SELECT 1 FROM kv WHERE key = 'perms-v3'").get()) {
-    for (const a of db.prepare("SELECT id, perms FROM admins").all() as { id: number; perms: string }[]) {
-      const perms = JSON.parse(a.perms) as string[];
-      if (!perms.includes("inquiries")) db.prepare("UPDATE admins SET perms = ? WHERE id = ?").run(JSON.stringify([...perms, "inquiries"]), a.id);
-    }
-    db.prepare("INSERT INTO kv VALUES ('perms-v3', '1')").run();
+    await updateJson("media", empty.media, (m) => {
+      if (!m.items.length) for (const [url, name] of seedMedia) m.items.push({ id: m.next++, url, name, uploaded: false });
+    });
+    await backend().put("settings", JSON.stringify(defaultSettings), null);
   }
   const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
-  if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.prepare("SELECT 1 FROM admins").get()) {
-    db.prepare("INSERT OR IGNORE INTO admins (name, email, hash, role, perms) VALUES (?, ?, ?, ?, ?)").run(
-      "London Palms Admin", ADMIN_EMAIL.toLowerCase(), hashPassword(ADMIN_PASSWORD), "Super Admin", JSON.stringify(ROLE_PERMS["Super Admin"]),
-    );
+  if (ADMIN_EMAIL && ADMIN_PASSWORD && !(await readJson<Docs["admins"]>("admins"))?.value.items.length) {
+    const hash = hashPassword(ADMIN_PASSWORD);
+    await updateJson("admins", empty.admins, (a) => {
+      if (a.items.length) return;
+      a.items.push({
+        id: a.next++, name: "London Palms Admin", email: ADMIN_EMAIL.toLowerCase(), hash,
+        role: "Super Admin", perms: [...ROLE_PERMS["Super Admin"]], active: true, epoch: 0,
+      });
+    });
   }
-  return db;
 }
 
-const store = globalThis as unknown as { __lpDb?: DatabaseSync };
-export const db = () => (store.__lpDb ??= open());
+const boot = globalThis as unknown as { __lpSetUp?: Promise<void> };
+function ready() {
+  boot.__lpSetUp ??= setUp().catch((e) => {
+    boot.__lpSetUp = undefined; // try again on the next request
+    throw e;
+  });
+  return boot.__lpSetUp;
+}
+
+/** Reads a document fresh from storage. */
+export async function read<K extends keyof Docs>(key: K): Promise<Docs[K]> {
+  await ready();
+  return (await readJson<Docs[K]>(key))?.value ?? empty[key]();
+}
+
+/** Changes a document safely; see updateJson. `change` may run more than once, so it must only edit the value. */
+export async function update<K extends keyof Docs, R>(key: K, change: (value: Docs[K]) => R): Promise<R> {
+  await ready();
+  return updateJson(key, empty[key], change);
+}
+
+// One read per document per page render, however many components ask for it.
+const view = cache(<K extends keyof Docs>(key: K) => read(key));
 
 /* ---------- pages ---------- */
 
 export type PageRow = { draft: Page; live: boolean; changed: boolean };
 
-export function listPages(): PageRow[] {
-  const rows = db().prepare("SELECT draft, live FROM pages ORDER BY pos").all() as { draft: string; live: string | null }[];
-  return rows.map((r) => {
-    const draft = JSON.parse(r.draft) as Page;
-    return { draft, live: r.live !== null, changed: draft.published ? r.live !== r.draft : r.live !== null };
-  });
+const same = (a: Page | null, b: Page) => a !== null && JSON.stringify(a) === JSON.stringify(b);
+
+export async function listPages(): Promise<PageRow[]> {
+  return (await view("pages")).map((r) => ({
+    draft: r.draft, live: r.live !== null, changed: r.draft.published ? !same(r.live, r.draft) : r.live !== null,
+  }));
 }
 
-export function getPage(slug: string, version: "live" | "draft"): Page | null {
-  const row = db().prepare("SELECT draft, live FROM pages WHERE slug = ?").get(slug) as { draft: string; live: string | null } | undefined;
-  const json = version === "live" ? row?.live : row?.draft;
-  return json ? (JSON.parse(json) as Page) : null;
+export async function getPage(slug: string, version: "live" | "draft"): Promise<Page | null> {
+  const row = (await view("pages")).find((r) => r.slug === slug);
+  return (version === "live" ? row?.live : row?.draft) ?? null;
 }
 
-export function livePages(): Page[] {
-  const rows = db().prepare("SELECT live FROM pages WHERE live IS NOT NULL ORDER BY pos").all() as { live: string }[];
-  return rows.map((r) => JSON.parse(r.live) as Page);
+export async function livePages(): Promise<Page[]> {
+  return (await view("pages")).flatMap((r) => (r.live ? [r.live] : []));
 }
 
 /* ---------- settings, media, inquiries, admins ---------- */
 
-export function getSettings(): Settings {
-  const row = db().prepare("SELECT value FROM kv WHERE key = 'settings'").get() as { value: string } | undefined;
-  return { ...defaultSettings, ...(row ? JSON.parse(row.value) : {}) };
+export async function getSettings(): Promise<Settings> {
+  return { ...defaultSettings, ...(await view("settings")) };
 }
 
-export function listMedia(): Media[] {
-  const rows = db().prepare("SELECT * FROM media ORDER BY uploaded DESC, id DESC").all() as { id: number; url: string; name: string; uploaded: number }[];
-  return rows.map((r) => ({ id: r.id, url: r.url, name: r.name, uploaded: r.uploaded === 1 }));
+export async function listMedia(): Promise<Media[]> {
+  return [...(await view("media")).items].sort((a, b) => Number(b.uploaded) - Number(a.uploaded) || b.id - a.id);
 }
 
-export function listInquiries(): Inquiry[] {
-  const rows = db().prepare("SELECT * FROM inquiries ORDER BY id DESC LIMIT 500").all() as Record<string, string | number>[];
-  return rows.map((r) => ({
-    id: Number(r.id), lang: r.lang as Lang, name: String(r.name), email: String(r.email), phone: String(r.phone),
-    service: r.service as ServiceKey, message: String(r.message), status: r.status as Inquiry["status"], createdAt: String(r.created_at),
-  }));
+export async function listInquiries(): Promise<Inquiry[]> {
+  return [...(await view("inquiries")).items].sort((a, b) => b.id - a.id).slice(0, 500);
 }
 
-type AdminRow = { id: number; name: string; email: string; role: string; perms: string; active: number };
-export const toAdmin = (r: AdminRow): Admin => ({
-  id: r.id, name: r.name, email: r.email, role: r.role as Role, perms: JSON.parse(r.perms) as Perm[], active: r.active === 1,
-});
+export const toAdmin = ({ id, name, email, role, perms, active }: AdminRec): Admin => ({ id, name, email, role, perms, active });
 
-export function listAdmins(): Admin[] {
-  return (db().prepare("SELECT id, name, email, role, perms, active FROM admins ORDER BY id").all() as AdminRow[]).map(toAdmin);
+export async function listAdmins(): Promise<Admin[]> {
+  return (await view("admins")).items.map(toAdmin);
 }
+
+/* ---------- uploaded files ---------- */
+
+export const getUpload = (name: string) => backend().get(`uploads/${name}`);
+export const putUpload = (name: string, bytes: Buffer) => backend().put(`uploads/${name}`, bytes);
+export const deleteUpload = (name: string) => backend().del(`uploads/${name}`);

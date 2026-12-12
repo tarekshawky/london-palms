@@ -9,14 +9,14 @@ import { isLang } from "@/lib/types";
 import { BlockView } from "./blocks";
 import { JsonLd } from "./JsonLd";
 
-export function siteMetadata(lang: string, slug: string): Metadata {
-  const page = isLang(lang) ? getPage(slug, "live") : null;
+export async function siteMetadata(lang: string, slug: string): Promise<Metadata> {
+  const page = isLang(lang) ? await getPage(slug, "live") : null;
   if (!page || !isLang(lang)) return {};
   const path = slug === "home" ? "" : `/${slug}`;
   const { seoTitle, headline, seoDesc: description } = page[lang];
   const title = seoTitle || headline;
   const siteName = lang === "ar" ? "لندن بالمز للخدمات" : "London Palms Services Ltd";
-  const images = [{ url: shareImage(page, getSettings()), alt: title }];
+  const images = [{ url: shareImage(page, await getSettings()), alt: title }];
   return {
     title,
     description,
@@ -30,12 +30,12 @@ export function siteMetadata(lang: string, slug: string): Metadata {
 export async function SitePage({ lang, slug, preview }: { lang: string; slug: string; preview: boolean }) {
   if (!isLang(lang)) notFound();
   const isPreview = preview && (await currentAdmin()) !== null;
-  const page = getPage(slug, isPreview ? "draft" : "live");
+  const page = await getPage(slug, isPreview ? "draft" : "live");
   if (!page) notFound();
-  const settings = getSettings();
-  const live = livePages();
+  const settings = await getSettings();
+  const live = await livePages();
   const links = linksFor(live, lang);
-  const portfolio = portfolioFor(isPreview ? listPages().map((p) => p.draft) : live, lang);
+  const portfolio = portfolioFor(isPreview ? (await listPages()).map((p) => p.draft) : live, lang);
   return (
     <>
       <JsonLd base={await baseUrl()} page={page} lang={lang} settings={settings} />

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 type Props = { children: React.ReactNode; params: Promise<{ lang: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { favicon, googleVerification, bingVerification } = getSettings();
+  const { favicon, googleVerification, bingVerification } = await getSettings();
   return {
     metadataBase: new URL(await baseUrl()),
     icons: { icon: favicon, apple: favicon },
@@ -27,8 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SiteLayout({ children, params }: Props) {
   // Unknown languages 404 in the page itself; the shell falls back to English.
   const lang: Lang = (await params).lang === "ar" ? "ar" : "en";
-  const settings = getSettings();
-  const pages = livePages();
+  const settings = await getSettings();
+  const pages = await livePages();
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={fontVariables} data-scroll-behavior="smooth">
       <body className="site flex min-h-dvh flex-col">

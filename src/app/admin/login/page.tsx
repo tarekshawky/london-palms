@@ -10,7 +10,7 @@ export default async function LoginPage() {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-navy p-4">
       <div className="card flex w-full max-w-md flex-col gap-6 p-8">
-        <Image src={getSettings().logo} alt="London Palms" width={180} height={92} className="h-20 w-auto self-center rounded-base bg-navy object-contain p-2" />
+        <Image src={(await getSettings()).logo} alt="London Palms" width={180} height={92} className="h-20 w-auto self-center rounded-base bg-navy object-contain p-2" />
         <LoginForm lang={await getDashLang()} />
       </div>
     </main>

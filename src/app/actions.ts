@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
-import { db } from "@/lib/db";
+import { update } from "@/lib/db";
 import { sendInquiryMail } from "@/lib/mail";
 import { allow } from "@/lib/rate-limit";
 import { SERVICES, type Lang } from "@/lib/types";
@@ -26,9 +26,10 @@ export async function submitInquiry(_prev: State, form: FormData): Promise<State
   if (!allow(`inq:${ip}`, 5, 10 * 60_000) || !allow("inq:all", 200, 60 * 60_000)) return { ok: false, error: "rate", values };
 
   const lang: Lang = get("lang", 2) === "ar" ? "ar" : "en";
-  db()
-    .prepare("INSERT INTO inquiries (lang, name, email, phone, service, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .run(lang, values.name, values.email, values.phone, values.service, values.message, new Date().toISOString());
+  const createdAt = new Date().toISOString();
+  await update("inquiries", (q) => {
+    q.items.push({ id: q.next++, lang, ...values, service, status: "pending", createdAt });
+  });
   // Sent once the visitor has their reply; the inquiry is already saved, so a mail failure loses nothing.
   after(() => sendInquiryMail({ ...values, lang, service }).catch((e) => console.error("Inquiry email failed:", e)));
   revalidatePath("/admin");

@@ -6,8 +6,8 @@ import { getDashLang } from "@/lib/dash-lang";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata(): Metadata {
-  return { title: "Admin Dashboard — London Palms Services Ltd", robots: { index: false, follow: false }, icons: { icon: getSettings().favicon } };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: "Admin Dashboard — London Palms Services Ltd", robots: { index: false, follow: false }, icons: { icon: (await getSettings()).favicon } };
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

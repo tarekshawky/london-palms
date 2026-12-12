@@ -20,7 +20,7 @@ export async function sendInquiryMail(q: Message) {
   const name = q.name.replace(/\s+/g, " ");
   await transport.sendMail({
     from: { name: "London Palms Website", address: SMTP_USER },
-    to: getSettings().email,
+    to: (await getSettings()).email,
     replyTo: { name, address: q.email },
     subject: `New website inquiry: ${name}`,
     text: [

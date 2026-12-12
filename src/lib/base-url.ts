@@ -4,7 +4,7 @@ import { getSettings } from "./db";
 
 /** The site's public address: set in the dashboard, otherwise the address the visitor used. */
 export async function baseUrl() {
-  const set = getSettings().siteUrl || process.env.SITE_URL;
+  const set = (await getSettings()).siteUrl || process.env.SITE_URL;
   if (set) return set.replace(/\/$/, "");
   const h = await headers();
   const host = h.get("host") ?? "localhost:3000";

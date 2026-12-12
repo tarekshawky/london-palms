@@ -8,6 +8,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { tab, page, edit, block } = await searchParams;
   const me = await currentAdmin();
   if (!me) redirect("/admin/login");
+  const [pages, settings, media, inquiries, admins] = await Promise.all([
+    listPages(), getSettings(), listMedia(),
+    me.perms.includes("inquiries") ? listInquiries() : [],
+    me.perms.includes("admins") ? listAdmins() : [],
+  ]);
   return (
     <Dashboard
       me={me}
@@ -16,11 +21,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       initialPage={typeof page === "string" ? page : undefined}
       initialBlock={typeof block === "string" ? block : undefined}
       initialEdit={edit === "ar" || edit === "en" ? edit : undefined}
-      pages={listPages()}
-      settings={getSettings()}
-      media={listMedia()}
-      inquiries={me.perms.includes("inquiries") ? listInquiries() : []}
-      admins={me.perms.includes("admins") ? listAdmins() : []}
+      pages={pages}
+      settings={settings}
+      media={media}
+      inquiries={inquiries}
+      admins={admins}
     />
   );
 }
