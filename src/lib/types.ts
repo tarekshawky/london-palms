@@ -62,12 +62,15 @@ export const ROLE_PERMS: Record<Role, Perm[]> = {
 };
 export type Admin = { id: number; name: string; email: string; role: Role; perms: Perm[]; active: boolean };
 
-export const SERVICES = ["inspections", "maintenance", "refurbishment"] as const;
+export const SERVICES = ["inspections", "maintenance", "refurbishment", "cleaning", "security", "gardening"] as const;
 export type ServiceKey = (typeof SERVICES)[number];
 export const SERVICE_LABELS: Record<ServiceKey, Record<Lang, string>> = {
   inspections: { en: "Scheduled Inspections & Asset Protection", ar: "الزيارات التفقدية وحماية الأصول" },
   maintenance: { en: "Property Maintenance & Contractors", ar: "صيانة العقار وتنسيق المقاولين" },
   refurbishment: { en: "Refurbishment & Project Management", ar: "التجديد وإدارة المشاريع" },
+  cleaning: { en: "Cleaning Services", ar: "خدمات التنظيف" },
+  security: { en: "Security Arrangements", ar: "الترتيبات الأمنية" },
+  gardening: { en: "Gardening & Outdoor Care", ar: "العناية بالحدائق والمساحات الخارجية" },
 };
 
 export type Inquiry = {
