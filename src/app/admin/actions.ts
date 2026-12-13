@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentAdmin, endSession, startSession } from "@/lib/auth";
-import { deleteUpload, getSettings, putUpload, read, update } from "@/lib/db";
+import { deleteUpload, getSettings, prisma, putUpload } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { allow, clearLimit } from "@/lib/rate-limit";
 import { defaultSettings, emptyBlockText } from "@/lib/seed";
@@ -43,7 +43,7 @@ export async function login(_prev: ErrorCode | null, form: FormData): Promise<Er
   const email = str(form.get("email"), 200).toLowerCase();
   const password = String(form.get("password") ?? "").slice(0, 200);
   if (!allow(`login:${email}`, 8, 15 * 60_000)) return "rate";
-  const row = (await read("admins")).items.find((a) => a.email === email && a.active);
+  const row = await (await prisma()).admin.findFirst({ where: { email, active: true } });
   // Hash even when the account is unknown, so response time does not reveal which emails exist.
   const valid = verifyPassword(password, row?.hash ?? hashPassword("-"));
   if (!row || !valid) return "credentials";
@@ -59,16 +59,16 @@ export async function logout() {
 
 export async function changePassword(current: string, next: string) {
   return guarded(null, async (me) => {
-    const row = (await read("admins")).items.find((a) => a.id === me.id) ?? fail("auth");
+    const db = await prisma();
+    const row = (await db.admin.findUnique({ where: { id: me.id } })) ?? fail("auth");
     if (typeof next !== "string" || next.length < 10 || next.length > 200) fail("invalid");
     if (!allow(`pw:${me.id}`, 8, 15 * 60_000)) fail("rate");
     if (!verifyPassword(String(current), row.hash)) fail("credentials");
-    const hash = hashPassword(next);
-    // A new epoch signs out every other browser using this account.
-    await update("admins", (a) => {
-      const it = a.items.find((x) => x.id === me.id) ?? fail("auth");
-      Object.assign(it, { hash, epoch: it.epoch + 1 });
-    });
+    // Signs out every other browser using this account.
+    await db.$transaction([
+      db.admin.update({ where: { id: me.id }, data: { hash: hashPassword(next) } }),
+      db.session.deleteMany({ where: { adminId: me.id } }),
+    ]);
     await startSession(me.id);
     return {};
   });
@@ -110,14 +110,14 @@ export async function savePage(page: Page) {
   return guarded("edit", async (me) => {
     const slug = String(page?.slug);
     const next = cleanPage(slug, page);
-    await update("pages", (pages) => {
-      const row = pages.find((r) => r.slug === slug) ?? fail("invalid");
-      const had = new Set(row.draft.blocks.map((b) => b.id));
-      const has = new Set(next.blocks.map((b) => b.id));
-      if (next.blocks.some((b) => !had.has(b.id)) && !me.perms.includes("create")) fail("perm");
-      if (row.draft.blocks.some((b) => !has.has(b.id)) && !me.perms.includes("delete")) fail("perm");
-      row.draft = next;
-    });
+    const db = await prisma();
+    const row = (await db.page.findUnique({ where: { slug } })) ?? fail("invalid");
+    const before = JSON.parse(row.draft) as Page;
+    const had = new Set(before.blocks.map((b) => b.id));
+    const has = new Set(next.blocks.map((b) => b.id));
+    if (next.blocks.some((b) => !had.has(b.id)) && !me.perms.includes("create")) fail("perm");
+    if (before.blocks.some((b) => !has.has(b.id)) && !me.perms.includes("delete")) fail("perm");
+    await db.page.update({ where: { slug }, data: { draft: JSON.stringify(next) } });
     return {};
   });
 }
@@ -135,10 +135,10 @@ export async function createPage(titleEn: string, titleAr: string, rawSlug: stri
       ar: text(ar, "اطلب استشارة", "خدماتنا"),
       blocks: [{ id: "hero", type: "hero", visible: true, image: "", en: emptyBlockText("Hero"), ar: emptyBlockText("القسم الرئيسي") }],
     };
-    await update("pages", (pages) => {
-      if (pages.some((r) => r.slug === slug)) fail("exists");
-      pages.push({ slug, draft: page, live: null });
-    });
+    const db = await prisma();
+    if (await db.page.findUnique({ where: { slug } })) fail("exists");
+    const last = await db.page.aggregate({ _max: { position: true } });
+    await db.page.create({ data: { slug, position: (last._max.position ?? 0) + 1, draft: JSON.stringify(page) } });
     return { page };
   });
 }
@@ -146,10 +146,7 @@ export async function createPage(titleEn: string, titleAr: string, rawSlug: stri
 export async function deletePage(slug: string) {
   return guarded("delete", async () => {
     if (slug === "home") fail("invalid");
-    await update("pages", (pages) => {
-      const i = pages.findIndex((r) => r.slug === String(slug));
-      if (i >= 0) pages.splice(i, 1);
-    });
+    await (await prisma()).page.deleteMany({ where: { slug: String(slug) } });
     return {};
   });
 }
@@ -157,23 +154,24 @@ export async function deletePage(slug: string) {
 /** Moves a page one place up or down; this is also its order in the navbar. Home always stays first. */
 export async function movePage(slug: string, dir: -1 | 1) {
   return guarded("edit", async () => {
-    await update("pages", (pages) => {
-      const home = pages.findIndex((r) => r.slug === "home");
-      if (home > 0) pages.unshift(...pages.splice(home, 1));
-      const from = pages.findIndex((r) => r.slug === String(slug));
-      const to = from + (dir === 1 ? 1 : -1);
-      if (from < 1 || to < 1 || to >= pages.length) fail("invalid");
-      [pages[from], pages[to]] = [pages[to], pages[from]];
-    });
+    const db = await prisma();
+    const slugs = (await db.page.findMany({ orderBy: { position: "asc" }, select: { slug: true } })).map((p) => p.slug).filter((s) => s !== "home");
+    const from = slugs.indexOf(String(slug));
+    const to = from + (dir === 1 ? 1 : -1);
+    if (from < 0 || to < 0 || to >= slugs.length) fail("invalid");
+    [slugs[from], slugs[to]] = [slugs[to], slugs[from]];
+    await db.$transaction(["home", ...slugs].map((s, i) => db.page.updateMany({ where: { slug: s }, data: { position: i } })));
     return {};
   });
 }
 
 export async function publishAll() {
   return guarded("publish", async () => {
-    await update("pages", (pages) => {
-      for (const r of pages) r.live = r.draft.published ? r.draft : null;
-    });
+    const db = await prisma();
+    const rows = await db.page.findMany({ select: { slug: true, draft: true } });
+    await db.$transaction(rows.map((r) => db.page.update({
+      where: { slug: r.slug }, data: { live: (JSON.parse(r.draft) as Page).published ? r.draft : null },
+    })));
     return {};
   });
 }
@@ -198,23 +196,21 @@ export async function uploadMedia(form: FormData) {
     const name = `${randomBytes(12).toString("hex")}.${ext}`;
     await putUpload(name, bytes);
     const url = `/media/${name}`;
-    await update("media", (m) => {
-      m.items.push({ id: m.next++, url, name: str(file.name, 120) || "Image", uploaded: true });
-    });
+    await (await prisma()).media.create({ data: { url, name: str(file.name, 120) || "Image", uploaded: true } });
     return { url };
   });
 }
 
 export async function deleteMedia(id: number) {
   return guarded("media", async () => {
-    const row = (await read("media")).items.find((m) => m.id === Number(id) && m.uploaded);
+    const db = await prisma();
+    const row = await db.media.findFirst({ where: { id: Number(id), uploaded: true } });
     if (!row) return fail("invalid");
     // Matches the quoted URL, so /media/ab.jpg is not mistaken for part of a longer name.
     const quoted = JSON.stringify(row.url);
-    if (JSON.stringify(await read("pages")).includes(quoted) || JSON.stringify(await getSettings()).includes(quoted)) fail("inUse");
-    await update("media", (m) => {
-      m.items = m.items.filter((x) => x.id !== row.id);
-    });
+    const pages = await db.page.findMany({ select: { draft: true, live: true } });
+    if (pages.some((p) => p.draft.includes(quoted) || p.live?.includes(quoted)) || JSON.stringify(await getSettings()).includes(quoted)) fail("inUse");
+    await db.media.delete({ where: { id: row.id } });
     await deleteUpload(row.url.slice("/media/".length)).catch(() => {});
     return {};
   });
@@ -224,19 +220,14 @@ export async function deleteMedia(id: number) {
 
 export async function setInquiryStatus(id: number, status: "pending" | "replied") {
   return guarded("inquiries", async () => {
-    await update("inquiries", (q) => {
-      const it = q.items.find((x) => x.id === Number(id));
-      if (it) it.status = status === "replied" ? "replied" : "pending";
-    });
+    await (await prisma()).inquiry.updateMany({ where: { id: Number(id) }, data: { status: status === "replied" ? "replied" : "pending" } });
     return {};
   });
 }
 
 export async function deleteInquiry(id: number) {
   return guarded("inquiries", async () => {
-    await update("inquiries", (q) => {
-      q.items = q.items.filter((x) => x.id !== Number(id));
-    });
+    await (await prisma()).inquiry.deleteMany({ where: { id: Number(id) } });
     return {};
   });
 }
@@ -261,9 +252,8 @@ export async function saveSettings(input: Settings) {
       s[k] = /content=["']([^"']+)/.exec(s[k])?.[1] ?? s[k];
       if (s[k] && !/^[\w-]{1,100}$/.test(s[k])) fail("invalid");
     }
-    await update("settings", (cur) => {
-      Object.assign(cur, s);
-    });
+    const value = JSON.stringify(s);
+    await (await prisma()).setting.upsert({ where: { key: "site" }, create: { key: "site", value }, update: { value } });
     return {};
   });
 }
@@ -279,13 +269,11 @@ export async function addAdmin(input: { name: string; email: string; role: Role;
     const email = str(input?.email, 200).toLowerCase();
     const role = ROLES.find((r) => r === input?.role);
     if (!name || !isEmail(email) || !role || !Array.isArray(input.perms)) return fail("invalid");
+    const db = await prisma();
+    if (await db.admin.findUnique({ where: { email } })) fail("exists");
     const password = newPassword();
-    const hash = hashPassword(password);
     const perms = PERMS.filter((p) => input.perms.includes(p));
-    await update("admins", (a) => {
-      if (a.items.some((x) => x.email === email)) fail("exists");
-      a.items.push({ id: a.next++, name, email, hash, role, perms, active: true, epoch: 0 });
-    });
+    await db.admin.create({ data: { name, email, hash: hashPassword(password), role, perms: JSON.stringify(perms) } });
     return { email, password };
   });
 }
@@ -298,9 +286,8 @@ export async function updateAdmin(id: number, input: { name: string; role: Role;
     const role = ROLES.find((r) => r === input?.role);
     if (!name || !role || !Array.isArray(input.perms)) return fail("invalid");
     const perms = PERMS.filter((p) => input.perms.includes(p));
-    await update("admins", (a) => {
-      Object.assign(a.items.find((x) => x.id === Number(id)) ?? fail("invalid"), { name, role, perms });
-    });
+    const { count } = await (await prisma()).admin.updateMany({ where: { id: Number(id) }, data: { name, role, perms: JSON.stringify(perms) } });
+    if (!count) fail("invalid");
     return {};
   });
 }
@@ -308,14 +295,14 @@ export async function updateAdmin(id: number, input: { name: string; role: Role;
 export async function resetAdminPassword(id: number) {
   return guarded("admins", async (me) => {
     if (id === me.id) fail("self");
+    const db = await prisma();
+    const row = (await db.admin.findUnique({ where: { id: Number(id) } })) ?? fail("invalid");
     const password = newPassword();
-    const hash = hashPassword(password);
-    const email = await update("admins", (a) => {
-      const it = a.items.find((x) => x.id === Number(id)) ?? fail("invalid");
-      Object.assign(it, { hash, epoch: it.epoch + 1 });
-      return it.email;
-    });
-    return { email, password };
+    await db.$transaction([
+      db.admin.update({ where: { id: row.id }, data: { hash: hashPassword(password) } }),
+      db.session.deleteMany({ where: { adminId: row.id } }),
+    ]);
+    return { email: row.email, password };
   });
 }
 
@@ -323,10 +310,9 @@ export async function resetAdminPassword(id: number) {
 export async function setAdminActive(id: number, active: boolean) {
   return guarded("admins", async (me) => {
     if (id === me.id) fail("self");
-    await update("admins", (a) => {
-      const it = a.items.find((x) => x.id === Number(id));
-      if (it) Object.assign(it, { active: active === true, epoch: it.epoch + 1 });
-    });
+    const db = await prisma();
+    await db.admin.updateMany({ where: { id: Number(id) }, data: { active: active === true } });
+    if (active !== true) await db.session.deleteMany({ where: { adminId: Number(id) } });
     return {};
   });
 }
@@ -334,9 +320,7 @@ export async function setAdminActive(id: number, active: boolean) {
 export async function deleteAdmin(id: number) {
   return guarded("admins", async (me) => {
     if (id === me.id) fail("self");
-    await update("admins", (a) => {
-      a.items = a.items.filter((x) => x.id !== Number(id));
-    });
+    await (await prisma()).admin.deleteMany({ where: { id: Number(id) } }); // their sessions go with them
     return {};
   });
 }

@@ -47,3 +47,7 @@ next-env.d.ts
 /.open-next/
 /.wrangler/
 .dev.vars*
+
+# prisma
+/src/generated/
+/prisma/scratch.db*

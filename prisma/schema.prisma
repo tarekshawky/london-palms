@@ -1,0 +1,73 @@
+// The site's database: Cloudflare D1 (SQLite), on Cloudflare and in local development.
+// After changing this file, run `npm run db:migration -- <name>` to create the SQL migration.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "cloudflare"
+  // The smaller query compiler keeps the Worker under Cloudflare's free-plan size limit (3 MB compressed).
+  compilerBuild = "small"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// A page, in menu order. `draft` and `live` are the page content as JSON (see the Page type in src/lib/types.ts);
+/// `live` is null until the page is published.
+model Page {
+  slug     String  @id
+  position Int
+  draft    String
+  live     String?
+}
+
+/// Site-wide settings, one row with key "site"; `value` is JSON (see the Settings type).
+model Setting {
+  key   String @id
+  value String
+}
+
+/// Images in the media library. Uploaded files themselves are in the LP_FILES KV namespace.
+model Media {
+  id        Int      @id @default(autoincrement())
+  url       String   @unique
+  name      String
+  uploaded  Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+/// Messages from the website's contact form.
+model Inquiry {
+  id        Int      @id @default(autoincrement())
+  lang      String
+  name      String
+  email     String
+  phone     String
+  service   String
+  message   String
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+}
+
+/// Dashboard accounts. `perms` is a JSON array of permission names.
+model Admin {
+  id       Int       @id @default(autoincrement())
+  name     String
+  email    String    @unique
+  hash     String
+  role     String
+  perms    String
+  active   Boolean   @default(true)
+  sessions Session[]
+}
+
+/// One per signed-in browser; the cookie holds the token, the database only its SHA-256.
+model Session {
+  tokenHash String   @id
+  adminId   Int
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expires   DateTime
+
+  @@index([adminId])
+}

@@ -9,9 +9,9 @@
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "london-palms" }],
   // Resizes and converts images for next/image.
   "images": { "binding": "IMAGES" },
-  // The site's content: pages, settings, admins, inquiries, sessions (see src/lib/store.ts).
+  // The site's database, used through Prisma (prisma/schema.prisma). The site applies the SQL in migrations/ itself.
   // No IDs needed: Wrangler creates the database and namespace on the first deploy.
-  "d1_databases": [{ "binding": "LP_DB", "database_name": "london-palms" }],
+  "d1_databases": [{ "binding": "LP_DB", "database_name": "london-palms", "migrations_dir": "migrations" }],
   // Uploaded images.
   "kv_namespaces": [{ "binding": "LP_FILES" }],
   "observability": { "enabled": true }

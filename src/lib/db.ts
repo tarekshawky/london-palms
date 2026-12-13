@@ -1,132 +1,102 @@
 import "server-only";
 import { cache } from "react";
+import type { Admin as AdminRow } from "@/generated/prisma/client";
 import { hashPassword } from "./password";
+import { database } from "./prisma";
 import { defaultSettings, seedMedia, seedPages } from "./seed";
-import { backend, readJson, updateJson } from "./store";
-import { ROLE_PERMS, type Admin, type Inquiry, type Media, type Page, type Settings } from "./types";
+import { ROLE_PERMS, type Admin, type Inquiry, type Lang, type Media, type Page, type Perm, type Role, type ServiceKey, type Settings } from "./types";
 
-/*
- * The site's data, as a few JSON documents:
- *   pages      every page in menu order, with its draft and (once published) live version
- *   settings   site-wide settings
- *   media      the media library; the uploaded files themselves are under uploads/<name>
- *   inquiries  messages from the contact form
- *   admins     dashboard accounts, with password hashes
- *   sessions/<sha256 of token>   one per signed-in browser
- */
-
-export type PageRec = { slug: string; draft: Page; live: Page | null };
-export type AdminRec = Admin & { hash: string; epoch: number };
-type List<T> = { next: number; items: T[] };
-
-export type Docs = {
-  pages: PageRec[];
-  settings: Settings;
-  media: List<Media>;
-  inquiries: List<Inquiry>;
-  admins: List<AdminRec>;
+/** The Prisma client, after the database has its tables and starting content. */
+export const prisma = async () => {
+  const { db } = await database();
+  await (boot.__lpSetUp ??= setUp().catch((e) => {
+    boot.__lpSetUp = undefined; // try again on the next request
+    throw e;
+  }));
+  return db;
 };
 
-const empty: { [K in keyof Docs]: () => Docs[K] } = {
-  pages: () => [],
-  settings: () => ({ ...defaultSettings }),
-  media: () => ({ next: 1, items: [] }),
-  inquiries: () => ({ next: 1, items: [] }),
-  admins: () => ({ next: 1, items: [] }),
-};
+const boot = globalThis as unknown as { __lpSetUp?: Promise<void> };
 
 /** Creates the starting content the first time the site runs, and the first admin from ADMIN_EMAIL / ADMIN_PASSWORD. */
 async function setUp() {
-  if (!(await readJson("settings"))) {
-    // Pages and media first: settings is the marker that setting up finished, so a failed attempt is retried.
-    await updateJson("pages", empty.pages, (pages) => {
-      if (!pages.length) for (const p of seedPages) pages.push({ slug: p.slug, draft: p, live: p.published ? p : null });
-    });
-    await updateJson("media", empty.media, (m) => {
-      if (!m.items.length) for (const [url, name] of seedMedia) m.items.push({ id: m.next++, url, name, uploaded: false });
-    });
-    await backend().put("settings", JSON.stringify(defaultSettings), null);
+  const { db } = await database();
+  // Settings is written last, so its presence means setting up finished; a failed attempt is simply retried.
+  if (!(await db.setting.findUnique({ where: { key: "site" } }))) {
+    await db.$transaction([
+      db.page.deleteMany(),
+      db.page.createMany({
+        data: seedPages.map((p, i) => ({ slug: p.slug, position: i, draft: JSON.stringify(p), live: p.published ? JSON.stringify(p) : null })),
+      }),
+      db.media.createMany({ data: seedMedia.map(([url, name]) => ({ url, name })) }),
+      db.setting.create({ data: { key: "site", value: JSON.stringify(defaultSettings) } }),
+    ]);
   }
   const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
-  if (ADMIN_EMAIL && ADMIN_PASSWORD && !(await readJson<Docs["admins"]>("admins"))?.value.items.length) {
-    const hash = hashPassword(ADMIN_PASSWORD);
-    await updateJson("admins", empty.admins, (a) => {
-      if (a.items.length) return;
-      a.items.push({
-        id: a.next++, name: "London Palms Admin", email: ADMIN_EMAIL.toLowerCase(), hash,
-        role: "Super Admin", perms: [...ROLE_PERMS["Super Admin"]], active: true, epoch: 0,
-      });
+  if (ADMIN_EMAIL && ADMIN_PASSWORD && (await db.admin.count()) === 0) {
+    await db.admin.create({
+      data: {
+        name: "London Palms Admin", email: ADMIN_EMAIL.toLowerCase(), hash: hashPassword(ADMIN_PASSWORD),
+        role: "Super Admin", perms: JSON.stringify(ROLE_PERMS["Super Admin"]),
+      },
     });
   }
 }
-
-const boot = globalThis as unknown as { __lpSetUp?: Promise<void> };
-function ready() {
-  boot.__lpSetUp ??= setUp().catch((e) => {
-    boot.__lpSetUp = undefined; // try again on the next request
-    throw e;
-  });
-  return boot.__lpSetUp;
-}
-
-/** Reads a document fresh from storage. */
-export async function read<K extends keyof Docs>(key: K): Promise<Docs[K]> {
-  await ready();
-  return (await readJson<Docs[K]>(key))?.value ?? empty[key]();
-}
-
-/** Changes a document safely; see updateJson. `change` may run more than once, so it must only edit the value. */
-export async function update<K extends keyof Docs, R>(key: K, change: (value: Docs[K]) => R): Promise<R> {
-  await ready();
-  return updateJson(key, empty[key], change);
-}
-
-// One read per document per page render, however many components ask for it.
-const view = cache(<K extends keyof Docs>(key: K) => read(key));
 
 /* ---------- pages ---------- */
 
 export type PageRow = { draft: Page; live: boolean; changed: boolean };
 
-const same = (a: Page | null, b: Page) => a !== null && JSON.stringify(a) === JSON.stringify(b);
+// One query per page render, however many components ask for the pages.
+const pageRows = cache(async () => (await prisma()).page.findMany({ orderBy: { position: "asc" } }));
 
 export async function listPages(): Promise<PageRow[]> {
-  return (await view("pages")).map((r) => ({
-    draft: r.draft, live: r.live !== null, changed: r.draft.published ? !same(r.live, r.draft) : r.live !== null,
-  }));
+  return (await pageRows()).map((r) => {
+    const draft = JSON.parse(r.draft) as Page;
+    return { draft, live: r.live !== null, changed: draft.published ? r.live !== r.draft : r.live !== null };
+  });
 }
 
 export async function getPage(slug: string, version: "live" | "draft"): Promise<Page | null> {
-  const row = (await view("pages")).find((r) => r.slug === slug);
-  return (version === "live" ? row?.live : row?.draft) ?? null;
+  const row = (await pageRows()).find((r) => r.slug === slug);
+  const json = version === "live" ? row?.live : row?.draft;
+  return json ? (JSON.parse(json) as Page) : null;
 }
 
 export async function livePages(): Promise<Page[]> {
-  return (await view("pages")).flatMap((r) => (r.live ? [r.live] : []));
+  return (await pageRows()).flatMap((r) => (r.live ? [JSON.parse(r.live) as Page] : []));
 }
 
 /* ---------- settings, media, inquiries, admins ---------- */
 
-export async function getSettings(): Promise<Settings> {
-  return { ...defaultSettings, ...(await view("settings")) };
-}
+export const getSettings = cache(async (): Promise<Settings> => {
+  const row = await (await prisma()).setting.findUnique({ where: { key: "site" } });
+  return { ...defaultSettings, ...(row ? JSON.parse(row.value) : {}) };
+});
 
 export async function listMedia(): Promise<Media[]> {
-  return [...(await view("media")).items].sort((a, b) => Number(b.uploaded) - Number(a.uploaded) || b.id - a.id);
+  const rows = await (await prisma()).media.findMany({ orderBy: [{ uploaded: "desc" }, { id: "desc" }] });
+  return rows.map(({ id, url, name, uploaded }) => ({ id, url, name, uploaded }));
 }
 
 export async function listInquiries(): Promise<Inquiry[]> {
-  return [...(await view("inquiries")).items].sort((a, b) => b.id - a.id).slice(0, 500);
+  const rows = await (await prisma()).inquiry.findMany({ orderBy: { id: "desc" }, take: 500 });
+  return rows.map((r) => ({ ...r, lang: r.lang as Lang, service: r.service as ServiceKey, status: r.status as Inquiry["status"], createdAt: r.createdAt.toISOString() }));
 }
 
-export const toAdmin = ({ id, name, email, role, perms, active }: AdminRec): Admin => ({ id, name, email, role, perms, active });
+export const toAdmin = (r: AdminRow): Admin => ({
+  id: r.id, name: r.name, email: r.email, role: r.role as Role, perms: JSON.parse(r.perms) as Perm[], active: r.active,
+});
 
 export async function listAdmins(): Promise<Admin[]> {
-  return (await view("admins")).items.map(toAdmin);
+  return (await (await prisma()).admin.findMany({ orderBy: { id: "asc" } })).map(toAdmin);
 }
 
-/* ---------- uploaded files ---------- */
+/* ---------- uploaded files (Workers KV) ---------- */
 
-export const getUpload = (name: string) => backend().get(`uploads/${name}`);
-export const putUpload = (name: string, bytes: Buffer) => backend().put(`uploads/${name}`, bytes);
-export const deleteUpload = (name: string) => backend().del(`uploads/${name}`);
+export async function getUpload(name: string) {
+  const data = await (await database()).files.get(`uploads/${name}`, "arrayBuffer");
+  return data ? { data: Buffer.from(data) } : null;
+}
+export const putUpload = async (name: string, bytes: Buffer) => (await database()).files.put(`uploads/${name}`, new Uint8Array(bytes).buffer);
+export const deleteUpload = async (name: string) => (await database()).files.delete(`uploads/${name}`);
