@@ -19,7 +19,16 @@ type KV = {
 };
 type Env = { LP_DB: D1; LP_FILES: KV };
 
-const bindings = async () => (await getCloudflareContext({ async: true })).env as unknown as Env;
+const load = async () => (await getCloudflareContext({ async: true })).env as unknown as Env;
+
+// In `next dev`, asking for the bindings starts a local Cloudflare runtime. Requests must share one:
+// several starting together lock each other out of the local database files.
+const dev = globalThis as unknown as { __lpBindings?: Promise<Env> };
+const bindings = () =>
+  process.env.NODE_ENV !== "development" ? load() : (dev.__lpBindings ??= load().catch((e) => {
+    dev.__lpBindings = undefined; // try again on the next request
+    throw e;
+  }));
 
 /* ---------- migrations ---------- */
 

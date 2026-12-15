@@ -1,8 +1,4 @@
-import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
-
-// Lets `next dev` use local copies of the Cloudflare D1 database and KV namespace (stored under .wrangler/).
-if (process.argv.includes("dev")) initOpenNextCloudflareForDev();
 
 const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "6mb" }, inlineCss: true },

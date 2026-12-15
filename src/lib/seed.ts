@@ -33,6 +33,8 @@ export const seedMedia = [
   ["/images/home-views.jpg", "Living room with views"],
   ["/images/home-kitchen.jpg", "Modern kitchen"],
   ["/images/home-study.jpg", "Living room with study"],
+  ["/images/home-west-london-house.jpg", "Modern house, West London"],
+  ["/images/home-west-london-apartments.jpg", "Modern apartments, West London"],
   ["/images/westminster-sunset.jpg", "Westminster at sunset"],
   ["/images/westminster-day.jpg", "Westminster by day"],
 ] as const;
@@ -123,14 +125,14 @@ const portfolio = (): Block => ({
     {
       eyebrow: "Our Properties", title: "Our property portfolio",
       body: "The kind of London homes we care for, from Mayfair and Westminster to the river. Exact addresses are never published.",
-      items: "Three-bedroom apartment | Chelsea\nOne-bedroom apartment | Mayfair\nThree-bedroom apartment | Riverside Fulham\nTwo-bedroom apartment | Kensington\nApartment | Westminster\nOne-bedroom apartment | Marylebone",
+      items: "Modern family house | West London\nModern apartments | West London\nThree-bedroom apartment | Chelsea\nOne-bedroom apartment | Mayfair\nThree-bedroom apartment | Riverside Fulham\nTwo-bedroom apartment | Kensington\nApartment | Westminster\nOne-bedroom apartment | Marylebone",
     },
     {
       eyebrow: "عقاراتنا", title: "محفظة عقاراتنا",
       body: "نماذج من المنازل التي نعتني بها في لندن، من مايفير ووستمنستر إلى ضفاف النهر. لا ننشر العناوين الدقيقة أبداً.",
-      items: "شقة بثلاث غرف نوم | تشيلسي\nشقة بغرفة نوم واحدة | مايفير\nشقة بثلاث غرف نوم | فولهام على النهر\nشقة بغرفتي نوم | كنسينغتون\nشقة | وستمنستر\nشقة بغرفة نوم واحدة | مارليبون",
+      items: "منزل عائلي حديث | غرب لندن\nشقق حديثة | غرب لندن\nشقة بثلاث غرف نوم | تشيلسي\nشقة بغرفة نوم واحدة | مايفير\nشقة بثلاث غرف نوم | فولهام على النهر\nشقة بغرفتي نوم | كنسينغتون\nشقة | وستمنستر\nشقة بغرفة نوم واحدة | مارليبون",
     }),
-  images: ["living", "dining", "views", "lounge", "kitchen", "study"].map((n) => `/images/${["living", "lounge"].includes(n) ? "residence" : "home"}-${n}.jpg`),
+  images: ["west-london-house", "west-london-apartments", "living", "dining", "views", "lounge", "kitchen", "study"].map((n) => `/images/${["living", "lounge"].includes(n) ? "residence" : "home"}-${n}.jpg`),
 });
 const portfolioTeaser = () => block("from-portfolio", "portfolioTeaser",
   { title: "From our portfolio", cta: "View our property portfolio" },
