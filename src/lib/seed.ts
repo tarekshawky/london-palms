@@ -35,6 +35,7 @@ export const seedMedia = [
   ["/images/home-study.jpg", "Living room with study"],
   ["/images/home-west-london-house.jpg", "Modern house, West London"],
   ["/images/home-west-london-apartments.jpg", "Modern apartments, West London"],
+  ["/images/home-south-london-flat.jpg", "Two-bedroom flat, South London"],
   ["/images/westminster-sunset.jpg", "Westminster at sunset"],
   ["/images/westminster-day.jpg", "Westminster by day"],
 ] as const;
@@ -119,24 +120,66 @@ const contact = () => block("contact", "contact",
   { eyebrow: "Contact Us", title: "Our London Office", body: "We look forward to discussing your London property and protecting your investment.", cta: "Send Consultation Request" },
   { eyebrow: "تواصل معنا", title: "مكتبنا في لندن", body: "يسعدنا الحديث معكم عن عقاركم في لندن وحماية استثماركم.", cta: "إرسال طلب الاستشارة" });
 
-/** Sample homes: stock photos and captions, to be replaced in the dashboard. */
+/** Real homes only: the heading presents them as the company's own portfolio. */
 const portfolio = (): Block => ({
   ...block("portfolio", "portfolio",
     {
-      eyebrow: "Our Properties", title: "Our property portfolio",
-      body: "The kind of London homes we care for, from Mayfair and Westminster to the river. Exact addresses are never published.",
-      items: "Modern family house | West London\nModern apartments | West London\nThree-bedroom apartment | Chelsea\nOne-bedroom apartment | Mayfair\nThree-bedroom apartment | Riverside Fulham\nTwo-bedroom apartment | Kensington\nApartment | Westminster\nOne-bedroom apartment | Marylebone",
+      eyebrow: "Sample property care programme", title: "Examples from our existing assets portfolio",
+      body: "A selection of the London homes in our care. Exact addresses are never published.",
+      items: "Modern family house | West London\nModern apartments | West London\nTwo-bedroom flat | South London",
     },
     {
-      eyebrow: "عقاراتنا", title: "محفظة عقاراتنا",
-      body: "نماذج من المنازل التي نعتني بها في لندن، من مايفير ووستمنستر إلى ضفاف النهر. لا ننشر العناوين الدقيقة أبداً.",
-      items: "منزل عائلي حديث | غرب لندن\nشقق حديثة | غرب لندن\nشقة بثلاث غرف نوم | تشيلسي\nشقة بغرفة نوم واحدة | مايفير\nشقة بثلاث غرف نوم | فولهام على النهر\nشقة بغرفتي نوم | كنسينغتون\nشقة | وستمنستر\nشقة بغرفة نوم واحدة | مارليبون",
+      eyebrow: "نموذج من برنامج رعاية العقارات", title: "أمثلة من محفظة أصولنا الحالية",
+      body: "مجموعة مختارة من العقارات التي نعتني بها في لندن. لا ننشر العناوين الدقيقة أبداً.",
+      items: "منزل عائلي حديث | غرب لندن\nشقق حديثة | غرب لندن\nشقة بغرفتي نوم | جنوب لندن",
     }),
-  images: ["west-london-house", "west-london-apartments", "living", "dining", "views", "lounge", "kitchen", "study"].map((n) => `/images/${["living", "lounge"].includes(n) ? "residence" : "home"}-${n}.jpg`),
+  images: ["/images/home-west-london-house.jpg", "/images/home-west-london-apartments.jpg", "/images/home-south-london-flat.jpg"],
 });
 const portfolioTeaser = () => block("from-portfolio", "portfolioTeaser",
-  { title: "From our portfolio", cta: "View our property portfolio" },
-  { title: "من محفظة عقاراتنا", cta: "تصفّح جميع العقارات" });
+  { eyebrow: "Sample property care programme", title: "Examples from our existing assets portfolio", cta: "View the portfolio" },
+  { eyebrow: "نموذج من برنامج رعاية العقارات", title: "أمثلة من محفظة أصولنا الحالية", cta: "تصفّح المحفظة" });
+
+/** What sets the inspections apart, on the Services & Reports page. */
+const inspections = () => block("inspections", "imageText",
+  {
+    eyebrow: "Property Inspections", title: "Why Our Property Inspections Are Different",
+    body: "Most key-holding and caretaking services focus on opening the property, checking for obvious issues and locking the door again. At London Palms Services Ltd, we take a more structured approach.\n\nOur inspection process is supported by professional experience in asset compliance, contractor management and multimillion-pound rehabilitation projects, together with ongoing specialist training in residential property defects and building condition assessment. This enables us to identify potential maintenance concerns early and provide clear, practical reporting to property owners.\n\nRather than simply checking whether a property is secure, we focus on protecting the long-term condition and value of your investment.",
+  },
+  {
+    eyebrow: "معاينة العقارات", title: "لماذا تختلف معايناتنا للعقارات؟",
+    body: "تكتفي معظم خدمات حفظ المفاتيح والحراسة بفتح العقار والتحقق من المشكلات الظاهرة ثم إغلاق الباب من جديد. أما في لندن بالمز للخدمات فنتبع نهجاً أكثر تنظيماً.\n\nتستند معايناتنا إلى خبرة مهنية في الامتثال العقاري وإدارة المقاولين ومشاريع إعادة تأهيل بملايين الجنيهات، إلى جانب تدريب متخصص ومستمر في عيوب المباني السكنية وتقييم حالتها. ويتيح لنا ذلك اكتشاف ما قد يحتاج إلى صيانة في وقت مبكر، وتقديم تقارير واضحة وعملية للملاك.\n\nفنحن لا نكتفي بالتأكد من أن العقار مؤمّن، بل نركز على حماية حالته وقيمة استثماركم على المدى الطويل.",
+  }, "/images/residence-parquet.jpg");
+const inspectionChecks = () => block("inspection-checks", "features",
+  {
+    title: "Property Care & Asset Protection",
+    body: "Every inspection is designed to help identify issues before they become costly repairs. Following each visit, clients receive clear updates and recommendations so they can make informed decisions about maintenance and future works.\n\nOur inspections may include:",
+    items: "Visual condition assessments\nEvidence of leaks, damp or water ingress\nSigns of condensation and mould\nVisible structural movement or cracking\nRoofing and external building observations where accessible\nHeating, ventilation and property condition checks\nSecurity and vacancy inspections\nDetailed photographic reporting",
+  },
+  {
+    title: "رعاية العقار وحماية الأصول",
+    body: "صُممت كل معاينة للمساعدة في اكتشاف المشكلات قبل أن تتحول إلى إصلاحات مكلفة. وبعد كل زيارة يتلقى العملاء تحديثات وتوصيات واضحة تساعدهم على اتخاذ قرارات مدروسة بشأن الصيانة والأعمال المستقبلية.\n\nقد تشمل معايناتنا:",
+    items: "تقييم بصري لحالة العقار\nآثار التسربات أو الرطوبة أو دخول المياه\nعلامات التكثف والعفن\nالتحركات الإنشائية أو التشققات الظاهرة\nملاحظات على السقف والواجهات الخارجية حيثما أمكن الوصول إليها\nفحص التدفئة والتهوية وحالة العقار\nمعاينات أمنية ومعاينة العقارات الشاغرة\nتقارير مصورة مفصلة",
+  }, "/images/home-west-london-house.jpg");
+const keyHolding = () => block("key-holding", "features",
+  {
+    title: "More Than Key Holding",
+    body: "London Palms Services Ltd provides trusted representation for overseas property owners. We do not simply hold keys.\n\nWe act as your local representative in London, helping you:",
+    items: "Protect your property\nCoordinate maintenance works\nMonitor property condition\nManage contractors\nOversee refurbishment projects\nPreserve the value of your investment",
+  },
+  {
+    title: "أكثر من مجرد حفظ المفاتيح",
+    body: "تقدم لندن بالمز للخدمات تمثيلاً موثوقاً لملاك العقارات في الخارج. نحن لا نكتفي بحفظ المفاتيح.\n\nنعمل ممثلاً محلياً لكم في لندن، ونساعدكم على:",
+    items: "حماية عقاركم\nتنسيق أعمال الصيانة\nمتابعة حالة العقار\nإدارة المقاولين\nالإشراف على مشاريع التجديد\nالحفاظ على قيمة استثماركم",
+  });
+const oversight = () => block("oversight", "cta",
+  {
+    title: "Professional Oversight", cta: "Request Consultation",
+    body: "With experience supporting asset compliance across a 600-building portfolio and involvement in major rehabilitation projects, London Palms brings a structured and professional approach to property oversight.\n\nOur goal is simple: to protect, maintain and enhance your London property investment while providing complete peace of mind wherever you are in the world.",
+  },
+  {
+    title: "إشراف مهني", cta: "اطلب استشارة",
+    body: "بخبرة في دعم الامتثال العقاري لمحفظة تضم 600 مبنى والمشاركة في مشاريع إعادة تأهيل كبرى، تقدم لندن بالمز نهجاً منظماً ومهنياً في الإشراف على العقارات.\n\nهدفنا بسيط: حماية استثماركم العقاري في لندن وصيانته وتعزيز قيمته، مع راحة بال كاملة أينما كنتم في العالم.",
+  });
 
 /** Text-only hero, as on the inner page designs. */
 const banner = () => block("hero", "hero", { title: "Hero" }, { title: "القسم الرئيسي" });
@@ -190,9 +233,9 @@ export const seedPages: Page[] = [
       ["Trusted London Presence | On-the-ground representation in central London acting strictly on the owner's behalf.", "Transparent Reporting | Periodic field photo reports and clear status updates after every scheduled visit.", "High-Value Property Care | Experience safeguarding prime residential apartments, townhouses, and investment portfolios.", "Overseas Owner Support | Built for international owners who need reliable local oversight without travel.", "Arabic & English Support | Clear bilingual communication tailored to owners and family offices.", "Single Point of Contact | One dedicated team coordinating electrical, plumbing, heating, and renovation trades."],
       ["حضور موثوق في لندن | تمثيل ميداني في وسط لندن يعمل نيابةً عن المالك وحده.", "تقارير شفافة | تقارير ميدانية مصورة دورية وتحديثات واضحة بعد كل زيارة مجدولة.", "رعاية العقارات عالية القيمة | خبرة في الحفاظ على الشقق السكنية الفاخرة والمنازل والمحافظ الاستثمارية.", "دعم الملاك في الخارج | خدمة مصممة للملاك الدوليين الذين يحتاجون إشرافاً محلياً موثوقاً دون سفر.", "دعم بالعربية والإنجليزية | تواصل واضح باللغتين يناسب الملاك والمكاتب العائلية.", "جهة اتصال واحدة | فريق واحد ينسق أعمال الكهرباء والسباكة والتدفئة والتجديد."],
       ["verified", "photo_camera", "apartment", "public", "translate", "engineering"])], true, true),
-  page("our-properties", "Our Properties", "عقاراتنا",
-    ["Our Properties", "Our property portfolio", "The kind of London homes London Palms cares for, from Mayfair and Westminster to the river.", "", ""],
-    ["عقاراتنا", "محفظة عقاراتنا", "نماذج من المنازل التي تعتني بها لندن بالمز، من مايفير ووستمنستر إلى ضفاف النهر.", "", ""],
+  page("our-properties", "Existing Assets Portfolio", "محفظة أصولنا الحالية",
+    ["Sample property care programme", "Examples from our existing assets portfolio", "A selection of the homes London Palms cares for in West and South London.", "", ""],
+    ["نموذج من برنامج رعاية العقارات", "أمثلة من محفظة أصولنا الحالية", "مجموعة مختارة من العقارات التي تعتني بها لندن بالمز في غرب لندن وجنوبها.", "", ""],
     [portfolio(), block("next", "cta", { title: "Could we look after your home?", cta: "Request Consultation" }, { title: "هل نعتني بعقاركم أيضاً؟", cta: "اطلب استشارة" })], true, true),
   page("contact", "Contact", "تواصل معنا",
     ["Contact Us", "Our London Office", "Your trusted local representative in London. Speak with us in English or Arabic.", "", ""],
@@ -201,7 +244,7 @@ export const seedPages: Page[] = [
   page("services", "Services & Reports", "الخدمات والتقارير",
     ["Services & Reporting", "Comprehensive Care & Photo Reports", "Scheduled property inspections, timestamped photographic reports, and full contractor coordination.", "Book Inspection", "Our Services"],
     ["الخدمات والتقارير", "رعاية شاملة وتقارير مصورة", "زيارات تفقدية مجدولة وتقارير مصورة موثقة وتنسيق كامل مع المقاولين المعتمدين.", "احجز زيارة", "خدماتنا"],
-    [hero("/images/residence-living.jpg"), offer()]),
+    [hero("/images/residence-living.jpg"), inspections(), inspectionChecks(), keyHolding(), offer(), oversight()], true, true),
   page("gallery", "Testimonials & Gallery", "آراء العملاء والمعرض",
     ["Client Stories & Portfolio", "Proven Craft Across Prime London", "Owner testimonials and completed refurbishment showcases across Mayfair, Chelsea, and Marylebone.", "Contact Us", "Our Services"],
     ["تجارب العملاء والمعرض", "أعمالنا في أرقى أحياء لندن", "شهادات ملاك العقارات ومعرض صور لمشاريع التجديد في مايفير وتشيلسي ومارليبون.", "تواصل معنا", "خدماتنا"],
@@ -235,8 +278,12 @@ const seoCopy: Record<string, Record<"en" | "ar", [string, string]>> = {
     ar: ["لماذا لندن بالمز؟ رعاية عقارات بالعربية في لندن", "تمثيل ميداني في لندن وتقارير شفافة وتواصل واضح بالعربية والإنجليزية لملاك العقارات المقيمين خارج المملكة المتحدة."],
   },
   "our-properties": {
-    en: ["Our London Property Portfolio | London Palms", "See the kind of London homes London Palms cares for, from Mayfair and Westminster to riverside Fulham, on behalf of overseas owners."],
-    ar: ["محفظة عقاراتنا في لندن | لندن بالمز", "تعرفوا على نماذج المنازل التي تعتني بها لندن بالمز في أحياء لندن، من مايفير ووستمنستر إلى فولهام على ضفاف النهر."],
+    en: ["Existing Assets Portfolio in London | London Palms", "Examples from our existing assets portfolio: homes in West and South London that London Palms looks after on behalf of their owners."],
+    ar: ["محفظة أصولنا الحالية في لندن | لندن بالمز", "أمثلة من محفظة أصولنا الحالية: منازل وشقق في غرب لندن وجنوبها تعتني بها لندن بالمز نيابةً عن ملاكها."],
+  },
+  "services": {
+    en: ["London Property Inspections & Reports | London Palms", "Structured property inspections in London covering damp, leaks, cracking, heating and security, with detailed photo reports for overseas owners."],
+    ar: ["معاينة العقارات والتقارير في لندن | لندن بالمز", "معاينات منظمة لعقاركم في لندن تشمل الرطوبة والتسربات والتشققات والتدفئة والأمان، مع تقارير مصورة مفصلة للملاك في الخارج."],
   },
   "contact": {
     en: ["Contact Our London Property Team | London Palms", "Speak with London Palms in English or Arabic about your London property. Call, message us on WhatsApp or request a free consultation."],

@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Flag } from "@/components/site/Flag";
 import { linksFor, navFor, waLink } from "@/lib/site";
 import type { Lang, Page, Settings } from "@/lib/types";
 
@@ -68,7 +67,7 @@ export function Footer({ lang, settings, pages }: { lang: Lang; settings: Settin
           <ul className="flex flex-col gap-1">
             {resources.map((l) => <li key={l.href}><Link href={l.href} className={linkClass}>{l.label}</Link></li>)}
             {social.map(([name, url]) => <li key={name}><a href={url} target="_blank" rel="noopener noreferrer" className={linkClass}>{name}</a></li>)}
-            <li><Link href={ar ? "/en" : "/ar"} hrefLang={ar ? "en" : "ar"} lang={ar ? "en" : "ar"} className={`${linkClass} !inline-flex items-center gap-3`}><Flag lang={ar ? "en" : "ar"} />{ar ? "English Version" : "النسخة العربية"}</Link></li>
+            <li><Link href={ar ? "/en" : "/ar"} hrefLang={ar ? "en" : "ar"} lang={ar ? "en" : "ar"} className={linkClass}>{ar ? "English Version" : "النسخة العربية"}</Link></li>
           </ul>
         </Column>
 

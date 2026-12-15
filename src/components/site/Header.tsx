@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Flag } from "@/components/site/Flag";
 import type { Lang } from "@/lib/types";
 
 type Props = { lang: Lang; logo: string; nav: { href: string; label: string }[]; contactHref: string };
@@ -26,9 +25,9 @@ export function Header({ lang, logo, nav, contactHref }: Props) {
     <header className="sticky top-0 z-30 bg-navy">
       <div className="shell flex items-center justify-between gap-2 py-3 sm:gap-4 md:py-4">
         <Link href={`/${lang}`} onClick={close} className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Image src={logo} alt="" width={94} height={48} className="h-8 w-auto max-w-28 object-contain sm:h-12" />
+          <Image src={logo} alt="" width={94} height={48} className="h-8 w-auto max-[359px]:h-6 max-w-28 object-contain sm:h-12" />
           <span className="flex flex-col">
-            <span className="font-display text-[19px] leading-6 font-semibold whitespace-nowrap text-white sm:text-[24px] sm:leading-7">{ar ? "لندن بالمز" : "London Palms"}</span>
+            <span className="font-display text-[19px] leading-6 font-semibold max-[359px]:text-[17px] whitespace-nowrap text-white sm:text-[24px] sm:leading-7">{ar ? "لندن بالمز" : "London Palms"}</span>
             <span className="text-[10px] leading-4 font-bold uppercase tracking-widest text-gold sm:text-label-sm">{ar ? "للخدمات" : "Services Ltd"}</span>
           </span>
         </Link>
@@ -40,8 +39,7 @@ export function Header({ lang, logo, nav, contactHref }: Props) {
         <div className="flex shrink-0 items-center gap-1 sm:gap-4">
           <Link href={otherHref} onClick={close} hrefLang={other} lang={other} className="btn min-h-11 min-w-11 border-gold px-3 py-2 text-white hover:bg-ink sm:px-4"
             aria-label={ar ? "Switch to English" : "التبديل إلى العربية"}>
-            <Flag lang={other} />
-            <span className="max-sm:hidden">{ar ? "English" : "العربية"}</span>
+            {ar ? "English" : "العربية"}
           </Link>
           <Link href={contactHref} onClick={close} className="btn btn-gold max-md:hidden">{book}</Link>
           <button type="button" className="flex size-11 items-center justify-center text-[24px] text-white xl:hidden" aria-expanded={open} aria-controls="mobile-nav"
