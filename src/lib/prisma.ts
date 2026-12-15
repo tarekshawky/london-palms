@@ -17,7 +17,14 @@ type KV = {
   put(key: string, value: ArrayBuffer): Promise<void>;
   delete(key: string): Promise<void>;
 };
-type Env = { LP_DB: D1; LP_FILES: KV };
+type Browser = {
+  quickAction(action: "pdf", options: {
+    html: string;
+    gotoOptions: { waitUntil: "networkidle0"; timeout: number };
+    pdfOptions: { printBackground: boolean; preferCSSPageSize: boolean };
+  }): Promise<Response>;
+};
+type Env = { LP_DB: D1; LP_FILES: KV; BROWSER: Browser };
 
 const load = async () => (await getCloudflareContext({ async: true })).env as unknown as Env;
 
@@ -29,6 +36,15 @@ const bindings = () =>
     dev.__lpBindings = undefined; // try again on the next request
     throw e;
   }));
+
+/** Prints a page to PDF with Cloudflare's own browser. The free plan allows one every 10 seconds. */
+export async function printPdf(html: string) {
+  // `next dev` would wait for itself forever: it starts the browser from the same process that waits for the answer.
+  if (process.env.NODE_ENV === "development") return new Response("PDFs are made on the live site and in `npm run preview`, not in `npm run dev`.", { status: 501 });
+  return (await bindings()).BROWSER.quickAction("pdf", {
+    html, gotoOptions: { waitUntil: "networkidle0", timeout: 45_000 }, pdfOptions: { printBackground: true, preferCSSPageSize: true },
+  });
+}
 
 /* ---------- migrations ---------- */
 

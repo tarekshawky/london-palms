@@ -4,9 +4,11 @@ import { useEffect, useState, useTransition } from "react";
 import { logout, publishAll, savePage } from "@/app/admin/actions";
 import { Icon } from "@/components/Icon";
 import type { PageRow } from "@/lib/db";
+import type { Brochure } from "@/lib/brochure";
 import type { Headings } from "@/lib/headings";
 import type { Admin, Inquiry, Lang, Media, Page, Result, Settings } from "@/lib/types";
 import { AdminsTab } from "./AdminsTab";
+import { BrochureTab } from "./BrochureTab";
 import { ContentTab } from "./ContentTab";
 import { HeadingsTab } from "./HeadingsTab";
 import { InquiriesTab } from "./InquiriesTab";
@@ -16,13 +18,14 @@ import { SettingsTab } from "./SettingsTab";
 import { DashProvider } from "./shared";
 import { errors, roleNames, ui } from "./strings";
 
-type Props = { me: Admin; initialLang: Lang; initialTab?: string; initialPage?: string; initialEdit?: Lang; initialBlock?: string; pages: PageRow[]; settings: Settings; headings: Headings; media: Media[]; inquiries: Inquiry[]; admins: Admin[] };
+type Props = { me: Admin; initialLang: Lang; initialTab?: string; initialPage?: string; initialEdit?: Lang; initialBlock?: string; pages: PageRow[]; settings: Settings; headings: Headings; brochure: Brochure; media: Media[]; inquiries: Inquiry[]; admins: Admin[] };
 const TABS = [
   ["content", "edit_document"],
   ["seo", "public"],
   ["admins", "admin_panel_settings"],
   ["media", "photo_library"],
   ["inquiries", "mark_email_unread"],
+  ["brochure", "description"],
   ["headings", "edit"],
   ["settings", "settings"],
 ] as const;
@@ -35,11 +38,12 @@ const NEEDS: Record<Tab, (has: (p: Admin["perms"][number]) => boolean) => boolea
   admins: () => true,
   media: (has) => has("media"),
   inquiries: (has) => has("inquiries"),
+  brochure: (has) => has("publish"),
   headings: (has) => has("publish"),
   settings: (has) => has("publish"),
 };
 
-export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdit, initialBlock, pages, settings, headings, media, inquiries, admins }: Props) {
+export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdit, initialBlock, pages, settings, headings, brochure, media, inquiries, admins }: Props) {
   const [lang, setLang] = useState(initialLang);
   // The open section and page live in the address (?tab=…&page=…), so a reload comes back to them.
   const [tab, setTab] = useState<Tab>(() => {
@@ -144,7 +148,7 @@ export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdi
     [t.kMedia, media.length, t.kMediaSub],
     ...(can("inquiries") ? [[t.kInq, pending, t.kInqSub]] : []),
   ] as [string, number, string][];
-  const tabTitles: Record<Tab, string> = { content: t.headContent, seo: t.seoHead, admins: can("admins") ? t.admins : t.account, media: t.media, inquiries: t.inquiries, headings: t.headings, settings: t.settings };
+  const tabTitles: Record<Tab, string> = { content: t.headContent, seo: t.seoHead, admins: can("admins") ? t.admins : t.account, media: t.media, inquiries: t.inquiries, brochure: t.brochure, headings: t.headings, settings: t.settings };
   const initials = me.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
   return (
@@ -254,6 +258,7 @@ export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdi
             {tab === "admins" && <AdminsTab me={me} admins={admins} />}
             {tab === "media" && <MediaTab />}
             {tab === "inquiries" && <InquiriesTab inquiries={inquiries} />}
+            {tab === "brochure" && <BrochureTab saved={brochure} settings={settings} />}
             {tab === "headings" && <HeadingsTab headings={headings} />}
             {tab === "settings" && <SettingsTab settings={settings} />}
           </main>

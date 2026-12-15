@@ -1,10 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import type { Admin as AdminRow } from "@/generated/prisma/client";
+import type { Brochure } from "./brochure";
 import { cleanHeadings, type Headings } from "./headings";
 import { hashPassword } from "./password";
 import { database } from "./prisma";
-import { defaultSettings, seedMedia, seedPages } from "./seed";
+import { defaultBrochure, defaultSettings, seedMedia, seedPages } from "./seed";
 import { ROLE_PERMS, type Admin, type Inquiry, type Lang, type Media, type Page, type Perm, type Role, type ServiceKey, type Settings } from "./types";
 
 /** The Prisma client, after the database has its tables and starting content. */
@@ -76,9 +77,44 @@ export const getSettings = cache(async (): Promise<Settings> => {
 });
 
 export const getHeadings = cache(async (): Promise<Headings> => {
-  const row = await (await prisma()).setting.findUnique({ where: { key: "headings" } });
-  return cleanHeadings(row && JSON.parse(row.value));
+  return cleanHeadings(await setting("headings"));
 });
+
+async function setting(key: string) {
+  const row = await (await prisma()).setting.findUnique({ where: { key } });
+  return row && JSON.parse(row.value);
+}
+
+export async function saveSetting(key: string, data: unknown) {
+  const value = JSON.stringify(data);
+  await (await prisma()).setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+}
+
+/** The saved brochure. Its set of pages and blocks is fixed, so anything missing comes from the starting one. */
+export async function getBrochure(): Promise<Brochure> {
+  const saved = (await setting("brochure")) as Brochure | null;
+  return defaultBrochure.map((page) => {
+    const mine = saved?.find((p) => p.id === page.id);
+    return mine ? { ...page, visible: mine.visible, blocks: page.blocks.map((b) => mine.blocks.find((x) => x.id === b.id) ?? b) } : page;
+  });
+}
+
+/*
+ * Each PDF gets a new name, with the current one noted in the database: the file store may go on
+ * serving an overwritten file for a minute.
+ */
+export async function getBrochurePdf(lang: Lang) {
+  const name = (await setting(`brochure-${lang}`)) as string | null;
+  return name ? ((await getUpload(name))?.data ?? null) : null;
+}
+
+export async function saveBrochurePdf(lang: Lang, bytes: Buffer) {
+  const old = (await setting(`brochure-${lang}`)) as string | null;
+  const name = `brochure-${lang}-${Date.now()}.pdf`;
+  await putUpload(name, bytes);
+  await saveSetting(`brochure-${lang}`, name);
+  if (old) await deleteUpload(old).catch(() => {});
+}
 
 export async function listMedia(): Promise<Media[]> {
   const rows = await (await prisma()).media.findMany({ orderBy: [{ uploaded: "desc" }, { id: "desc" }] });

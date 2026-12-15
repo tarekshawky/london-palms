@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { linksFor, navFor, waLink } from "@/lib/site";
+import { brochure, linksFor, navFor, waLink } from "@/lib/site";
 import type { Lang, Page, Settings } from "@/lib/types";
 
 const linkClass = "inline-block py-1.5 text-body-md text-mist transition-colors hover:text-gold";
@@ -66,6 +66,7 @@ export function Footer({ lang, settings, pages }: { lang: Lang; settings: Settin
         <Column title={ar ? "روابط مفيدة" : "Resources"}>
           <ul className="flex flex-col gap-1">
             {resources.map((l) => <li key={l.href}><Link href={l.href} className={linkClass}>{l.label}</Link></li>)}
+            <li><a href={brochure(lang).href} download className={linkClass}>{brochure(lang).label}</a></li>
             {social.map(([name, url]) => <li key={name}><a href={url} target="_blank" rel="noopener noreferrer" className={linkClass}>{name}</a></li>)}
             <li><Link href={ar ? "/en" : "/ar"} hrefLang={ar ? "en" : "ar"} lang={ar ? "en" : "ar"} className={linkClass}>{ar ? "English Version" : "النسخة العربية"}</Link></li>
           </ul>

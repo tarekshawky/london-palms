@@ -1,3 +1,4 @@
+import type { Brochure } from "./brochure.ts";
 import type { Block, BlockText, BlockType, Page, PageText, Settings } from "./types";
 
 export const defaultSettings: Settings = {
@@ -7,7 +8,7 @@ export const defaultSettings: Settings = {
   whatsapp: "+44 7877 317994",
   email: "info@londonpalms.co.uk",
   address: "167-169 Great Portland Street, 5th Floor, London W1W 5PF",
-  companyNo: "16653015",
+  companyNo: "17609319",
   instagram: "",
   linkedin: "",
   x: "",
@@ -296,3 +297,24 @@ for (const p of seedPages) {
     if (copy) [p[lang].seoTitle, p[lang].seoDesc] = copy;
   }
 }
+
+/** The brochure before anyone edits it in the dashboard: the website's own texts and photos. */
+export const defaultBrochure: Brochure = (() => {
+  const page = (slug: string) => seedPages.find((p) => p.slug === slug)!;
+  const from = (slug: string, source: string, id: string, patch: Partial<Block> = {}): Block => ({ ...page(slug).blocks.find((b) => b.id === source)!, id, visible: true, ...patch });
+  const home = page("home");
+  const why = from("home", "why", "why", { image: "" });
+  const only = (id: string, blocks: Block[]) => ({ id, visible: true, blocks });
+  return [
+    only("cover", [block("cover", "hero",
+      { title: home.en.headline, body: home.en.body, eyebrow: home.blocks[0].en.body },
+      { title: home.ar.headline, body: home.ar.body, eyebrow: home.blocks[0].ar.body }, home.blocks[0].image)]),
+    only("about", [from("home", "about", "about"), { ...why, en: { ...why.en, title: why.en.eyebrow }, ar: { ...why.ar, title: why.ar.eyebrow } }]),
+    only("uses", [from("home", "homes", "uses"), from("services", "key-holding", "keys", { image: "/images/westminster-day.jpg" })]),
+    only("services", [from("home", "offer", "services", { image: "/images/home-kitchen.jpg" })]),
+    only("inspections", [from("services", "inspections", "inspections")]),
+    only("checks", [from("services", "inspection-checks", "checks", { image: "/images/residence-living.jpg" })]),
+    only("homes", [from("our-properties", "portfolio", "homes")]),
+    only("contact", [from("services", "oversight", "oversight"), from("home", "how", "how"), from("home", "contact", "contact")]),
+  ];
+})();

@@ -22,6 +22,9 @@ export function portfolioFor(pages: Page[], lang: Lang): Portfolio {
   return null;
 }
 
+/** The downloadable brochure, edited in the dashboard. */
+export const brochure = (lang: Lang) => ({ href: `/brochure/${lang}`, label: lang === "ar" ? "حمّل الكتيّب (PDF)" : "Download brochure (PDF)" });
+
 export const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 
 /** Parses the one-per-line `title | text | point; point | icon` format used by block items. */

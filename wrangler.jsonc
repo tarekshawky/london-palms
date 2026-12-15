@@ -14,5 +14,7 @@
   "d1_databases": [{ "binding": "LP_DB", "database_name": "london-palms", "migrations_dir": "migrations" }],
   // Uploaded images.
   "kv_namespaces": [{ "binding": "LP_FILES" }],
+  // Makes the brochure PDFs from the dashboard.
+  "browser": { "binding": "BROWSER" },
   "observability": { "enabled": true }
 }

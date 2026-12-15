@@ -88,4 +88,4 @@ export type Inquiry = {
 export type Media = { id: number; url: string; name: string; uploaded: boolean };
 
 export type Result<T = unknown> = ({ ok: true } & T) | { ok: false; error: ErrorCode };
-export type ErrorCode = "auth" | "perm" | "invalid" | "exists" | "inUse" | "file" | "rate" | "credentials" | "self";
+export type ErrorCode = "auth" | "perm" | "invalid" | "exists" | "inUse" | "file" | "rate" | "credentials" | "self" | "pdf";

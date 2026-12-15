@@ -2,16 +2,19 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentAdmin, endSession, startSession } from "@/lib/auth";
-import { deleteUpload, getSettings, prisma, putUpload } from "@/lib/db";
+import { brochureHtml, FIXED_PAGES, type Brochure } from "@/lib/brochure";
+import { deleteUpload, getBrochure, getSettings, prisma, putUpload, saveBrochurePdf, saveSetting } from "@/lib/db";
 import { cleanHeadings, type Headings } from "@/lib/headings";
 import { hashPassword, verifyPassword } from "@/lib/password";
+import { printPdf } from "@/lib/prisma";
 import { allow, clearLimit } from "@/lib/rate-limit";
-import { defaultSettings, emptyBlockText } from "@/lib/seed";
+import { defaultBrochure, defaultSettings, emptyBlockText } from "@/lib/seed";
 import {
-  BLOCK_TYPES, PERMS, ROLES,
-  type Admin, type Block, type BlockText, type ErrorCode, type Page, type PageText, type Perm, type Result, type Role, type Settings,
+  BLOCK_TYPES, isLang, PERMS, ROLES,
+  type Admin, type Block, type BlockText, type ErrorCode, type Lang, type Page, type PageText, type Perm, type Result, type Role, type Settings,
 } from "@/lib/types";
 
 class ActionError extends Error {
@@ -210,7 +213,7 @@ export async function deleteMedia(id: number) {
     // Matches the quoted URL, so /media/ab.jpg is not mistaken for part of a longer name.
     const quoted = JSON.stringify(row.url);
     const pages = await db.page.findMany({ select: { draft: true, live: true } });
-    if (pages.some((p) => p.draft.includes(quoted) || p.live?.includes(quoted)) || JSON.stringify(await getSettings()).includes(quoted)) fail("inUse");
+    if (pages.some((p) => p.draft.includes(quoted) || p.live?.includes(quoted)) || JSON.stringify([await getSettings(), await getBrochure()]).includes(quoted)) fail("inUse");
     await db.media.delete({ where: { id: row.id } });
     await deleteUpload(row.url.slice("/media/".length)).catch(() => {});
     return {};
@@ -261,8 +264,40 @@ export async function saveSettings(input: Settings) {
 
 export async function saveHeadings(input: Headings) {
   return guarded("publish", async () => {
-    const value = JSON.stringify(cleanHeadings(input));
-    await (await prisma()).setting.upsert({ where: { key: "headings" }, create: { key: "headings", value }, update: { value } });
+    await saveSetting("headings", cleanHeadings(input));
+    return {};
+  });
+}
+
+/* ---------- brochure ---------- */
+
+export async function saveBrochure(input: Brochure) {
+  return guarded("publish", async () => {
+    if (!Array.isArray(input)) fail("invalid");
+    const next = defaultBrochure.map((page) => {
+      const given = input.find((p) => p?.id === page.id);
+      const blocks = page.blocks.map((b) => ({ ...cleanBlock({ ...(given?.blocks?.find((x) => x?.id === b.id) ?? fail("invalid")), type: b.type }), visible: true }));
+      return { id: page.id, visible: FIXED_PAGES.includes(page.id) || given?.visible === true, blocks };
+    });
+    await saveSetting("brochure", next);
+    return {};
+  });
+}
+
+/** Makes the PDF visitors download, in one language, from the saved brochure. */
+export async function makeBrochure(lang: Lang) {
+  return guarded("publish", async () => {
+    if (!isLang(lang)) return fail("invalid");
+    // Photos load from the address the dashboard is open on; the public domain may not be connected yet.
+    const host = (await headers()).get("host") ?? fail("invalid");
+    const base = `${/^(localhost|127\.)/.test(host) ? "http" : "https"}://${host}`;
+    const res = await printPdf(brochureHtml(await getBrochure(), await getSettings(), lang, base));
+    const pdf = Buffer.from(await res.arrayBuffer());
+    if (!res.ok || pdf.subarray(0, 5).toString() !== "%PDF-") {
+      console.error(`Brochure (${lang}) failed: ${res.status} ${pdf.subarray(0, 500).toString()}`);
+      fail("pdf");
+    }
+    await saveBrochurePdf(lang, pdf);
     return {};
   });
 }

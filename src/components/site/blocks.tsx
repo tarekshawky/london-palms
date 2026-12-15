@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { parseItems, waLink, type Links, type Portfolio as PortfolioSource } from "@/lib/site";
+import { brochure, parseItems, waLink, type Links, type Portfolio as PortfolioSource } from "@/lib/site";
 import type { Block, BlockText, Lang, Page, Settings } from "@/lib/types";
 import { ContactForm } from "./ContactForm";
 
@@ -88,12 +88,17 @@ function Hero({ block, page, lang, links, t: note }: SectionProps) {
   );
 }
 
-function Gallery({ block, t }: SectionProps) {
+function Gallery({ block, page, lang, t }: SectionProps) {
   const items = parseItems(t.items);
   return (
     <section id={block.id} className="py-16 md:py-24">
       <div className="shell flex flex-col gap-8 md:gap-10">
-        <Heading t={t} />
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+          <Heading t={t} />
+          {page.slug === "home" && (
+            <a href={brochure(lang).href} download className="py-1 text-title-md underline decoration-gold decoration-1 underline-offset-8 hover:text-gold-text">{brochure(lang).label}</a>
+          )}
+        </div>
         <ul className="grid gap-x-4 gap-y-8 md:grid-cols-3">
           {items.map((it, i) => (
             <li key={i} className="flex flex-col gap-3">
