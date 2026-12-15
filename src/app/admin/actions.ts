@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { currentAdmin, endSession, startSession } from "@/lib/auth";
 import { deleteUpload, getSettings, prisma, putUpload } from "@/lib/db";
+import { cleanHeadings, type Headings } from "@/lib/headings";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { allow, clearLimit } from "@/lib/rate-limit";
 import { defaultSettings, emptyBlockText } from "@/lib/seed";
@@ -254,6 +255,14 @@ export async function saveSettings(input: Settings) {
     }
     const value = JSON.stringify(s);
     await (await prisma()).setting.upsert({ where: { key: "site" }, create: { key: "site", value }, update: { value } });
+    return {};
+  });
+}
+
+export async function saveHeadings(input: Headings) {
+  return guarded("publish", async () => {
+    const value = JSON.stringify(cleanHeadings(input));
+    await (await prisma()).setting.upsert({ where: { key: "headings" }, create: { key: "headings", value }, update: { value } });
     return {};
   });
 }

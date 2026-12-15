@@ -28,7 +28,9 @@ const date = (d) => new Date(d).toISOString().replace("Z", "+00:00");
 
 const pages = doc("pages") ?? [];
 const sql = [
-  ...["Session", "Admin", "Inquiry", "Media", "Page", "Setting"].map((t) => `DELETE FROM "${t}";`),
+  ...["Session", "Admin", "Inquiry", "Media", "Page"].map((t) => `DELETE FROM "${t}";`),
+  // The heading sizes and colours (key "headings") are kept.
+  `DELETE FROM "Setting" WHERE "key" = 'site';`,
   ...insert("Page", pages.map((p, i) => ({ slug: p.slug, position: i, draft: JSON.stringify(p.draft), live: p.live ? JSON.stringify(p.live) : null }))),
   ...insert("Media", (doc("media")?.items ?? []).map((m) => ({ id: m.id, url: m.url, name: m.name, uploaded: m.uploaded, createdAt: date(Date.now()) }))),
   ...insert("Inquiry", (doc("inquiries")?.items ?? []).map((i) => ({

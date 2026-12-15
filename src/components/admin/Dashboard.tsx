@@ -4,9 +4,11 @@ import { useEffect, useState, useTransition } from "react";
 import { logout, publishAll, savePage } from "@/app/admin/actions";
 import { Icon } from "@/components/Icon";
 import type { PageRow } from "@/lib/db";
+import type { Headings } from "@/lib/headings";
 import type { Admin, Inquiry, Lang, Media, Page, Result, Settings } from "@/lib/types";
 import { AdminsTab } from "./AdminsTab";
 import { ContentTab } from "./ContentTab";
+import { HeadingsTab } from "./HeadingsTab";
 import { InquiriesTab } from "./InquiriesTab";
 import { MediaTab } from "./MediaTab";
 import { SeoTab } from "./SeoTab";
@@ -14,13 +16,14 @@ import { SettingsTab } from "./SettingsTab";
 import { DashProvider } from "./shared";
 import { errors, roleNames, ui } from "./strings";
 
-type Props = { me: Admin; initialLang: Lang; initialTab?: string; initialPage?: string; initialEdit?: Lang; initialBlock?: string; pages: PageRow[]; settings: Settings; media: Media[]; inquiries: Inquiry[]; admins: Admin[] };
+type Props = { me: Admin; initialLang: Lang; initialTab?: string; initialPage?: string; initialEdit?: Lang; initialBlock?: string; pages: PageRow[]; settings: Settings; headings: Headings; media: Media[]; inquiries: Inquiry[]; admins: Admin[] };
 const TABS = [
   ["content", "edit_document"],
   ["seo", "public"],
   ["admins", "admin_panel_settings"],
   ["media", "photo_library"],
   ["inquiries", "mark_email_unread"],
+  ["headings", "edit"],
   ["settings", "settings"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -32,10 +35,11 @@ const NEEDS: Record<Tab, (has: (p: Admin["perms"][number]) => boolean) => boolea
   admins: () => true,
   media: (has) => has("media"),
   inquiries: (has) => has("inquiries"),
+  headings: (has) => has("publish"),
   settings: (has) => has("publish"),
 };
 
-export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdit, initialBlock, pages, settings, media, inquiries, admins }: Props) {
+export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdit, initialBlock, pages, settings, headings, media, inquiries, admins }: Props) {
   const [lang, setLang] = useState(initialLang);
   // The open section and page live in the address (?tab=…&page=…), so a reload comes back to them.
   const [tab, setTab] = useState<Tab>(() => {
@@ -140,7 +144,7 @@ export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdi
     [t.kMedia, media.length, t.kMediaSub],
     ...(can("inquiries") ? [[t.kInq, pending, t.kInqSub]] : []),
   ] as [string, number, string][];
-  const headings: Record<Tab, string> = { content: t.headContent, seo: t.seoHead, admins: can("admins") ? t.admins : t.account, media: t.media, inquiries: t.inquiries, settings: t.settings };
+  const tabTitles: Record<Tab, string> = { content: t.headContent, seo: t.seoHead, admins: can("admins") ? t.admins : t.account, media: t.media, inquiries: t.inquiries, headings: t.headings, settings: t.settings };
   const initials = me.name.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
   return (
@@ -209,7 +213,7 @@ export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdi
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="top-0 z-20 flex flex-wrap lg:sticky items-center justify-between gap-4 border-b border-line bg-white px-4 py-4 md:px-8">
             <div className="flex flex-col">
-              <h1 className="font-display text-headline-md">{headings[tab]}</h1>
+              <h1 className="font-display text-headline-md">{tabTitles[tab]}</h1>
               <span className="text-body-sm text-muted max-md:hidden lg:max-xl:hidden">{t.headSub}</span>
             </div>
             <div className="flex items-center gap-3">
@@ -250,6 +254,7 @@ export function Dashboard({ me, initialLang, initialTab, initialPage, initialEdi
             {tab === "admins" && <AdminsTab me={me} admins={admins} />}
             {tab === "media" && <MediaTab />}
             {tab === "inquiries" && <InquiriesTab inquiries={inquiries} />}
+            {tab === "headings" && <HeadingsTab headings={headings} />}
             {tab === "settings" && <SettingsTab settings={settings} />}
           </main>
         </div>

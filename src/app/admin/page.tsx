@@ -2,14 +2,14 @@ import { redirect } from "next/navigation";
 import { Dashboard } from "@/components/admin/Dashboard";
 import { currentAdmin } from "@/lib/auth";
 import { getDashLang } from "@/lib/dash-lang";
-import { getSettings, listAdmins, listInquiries, listMedia, listPages } from "@/lib/db";
+import { getHeadings, getSettings, listAdmins, listInquiries, listMedia, listPages } from "@/lib/db";
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { tab, page, edit, block } = await searchParams;
   const me = await currentAdmin();
   if (!me) redirect("/admin/login");
-  const [pages, settings, media, inquiries, admins] = await Promise.all([
-    listPages(), getSettings(), listMedia(),
+  const [pages, settings, headings, media, inquiries, admins] = await Promise.all([
+    listPages(), getSettings(), getHeadings(), listMedia(),
     me.perms.includes("inquiries") ? listInquiries() : [],
     me.perms.includes("admins") ? listAdmins() : [],
   ]);
@@ -23,6 +23,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       initialEdit={edit === "ar" || edit === "en" ? edit : undefined}
       pages={pages}
       settings={settings}
+      headings={headings}
       media={media}
       inquiries={inquiries}
       admins={admins}

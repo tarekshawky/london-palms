@@ -114,6 +114,32 @@
   .shell { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: 16px; }
   @media (width >= 48rem) { .shell { padding-inline: 32px; } }
 
+  /* Website headings. --size is the design's size; the rest comes from the dashboard (lib/headings.ts) through <html style>. */
+  .title {
+    font-family: var(--font-display-face), var(--font-cairo), serif; font-weight: 500; text-wrap: balance; overflow-wrap: anywhere;
+    font-size: calc(var(--size) * var(--scale)); line-height: var(--lead); color: var(--title-on-light);
+  }
+  /* However large it is set, a long word such as "Comprehensive" still fits on one line of its column. */
+  .title-main { font-size: min(var(--size) * var(--scale), 16cqi); }
+  .title-on-dark { color: var(--title-on-dark); }
+  .title-main { --size: 42px; --lead: 1.1; --scale: var(--main-phone); }
+  .title-section { --size: 34px; --lead: 1.18; --scale: var(--section-phone); }
+  .title-form { --size: 32px; --lead: 1.125; font-weight: 600; }
+  html[lang="ar"] .title-main { --size: 34px; }
+  html[lang="ar"] .title-section:not(.title-form) { --size: 30px; }
+  @media (width >= 48rem) {
+    .title-main { --size: 68px; --lead: 1.06; --scale: var(--main-tablet); }
+    .title-page { --size: 56px; --lead: 1.07; }
+    .title-section { --size: 46px; --lead: 1.13; --scale: var(--section-tablet); }
+    .title-form { --size: 32px; --lead: 1.125; }
+    html[lang="ar"] .title-main { --size: 48px; }
+    html[lang="ar"] .title-section:not(.title-form) { --size: 38px; }
+  }
+  @media (width >= 64rem) {
+    .title-main { --scale: var(--main-desktop); }
+    .title-section { --scale: var(--section-desktop); }
+  }
+
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     padding: 12px 24px; border-radius: var(--radius-base); border: 1px solid transparent;
@@ -150,12 +176,6 @@
 
 /* Unlayered so it wins over the Latin headline utilities */
 html[lang="ar"] :is(h1, h2, h3) { font-weight: 700; line-height: 1.45; }
-html[lang="ar"] h1 { font-size: 34px; }
-html[lang="ar"] .site h2.font-display { font-size: 30px; }
-@media (width >= 48rem) {
-  html[lang="ar"] h1 { font-size: 48px; }
-  html[lang="ar"] .site h2.font-display { font-size: 38px; }
-}
 html[lang="ar"] body:not(.site) :is(h1, h2) { font-size: 24px; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }

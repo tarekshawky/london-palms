@@ -4,7 +4,8 @@ import "@/app/globals.css";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { baseUrl } from "@/lib/base-url";
-import { getSettings, livePages } from "@/lib/db";
+import { getHeadings, getSettings, livePages } from "@/lib/db";
+import { headingVars } from "@/lib/headings";
 import { linksFor, navFor } from "@/lib/site";
 import type { Lang } from "@/lib/types";
 
@@ -30,7 +31,7 @@ export default async function SiteLayout({ children, params }: Props) {
   const settings = await getSettings();
   const pages = await livePages();
   return (
-    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={fontVariables} data-scroll-behavior="smooth">
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={fontVariables} style={headingVars(await getHeadings())} data-scroll-behavior="smooth">
       <body className="site flex min-h-dvh flex-col">
         <Header lang={lang} logo={settings.logo} nav={navFor(pages, lang)} contactHref={linksFor(pages, lang).contact} />
         <main id="top" className="flex-1">{children}</main>

@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <section className="shell flex flex-col items-start gap-6 py-24">
-      <h1 className="font-display text-headline-lg">
+      <h1 className="title title-section">
         <span className="in-[[lang=ar]]:hidden">Page not found</span>
         <span className="not-in-[[lang=ar]]:hidden">الصفحة غير موجودة</span>
       </h1>

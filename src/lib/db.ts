@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Admin as AdminRow } from "@/generated/prisma/client";
+import { cleanHeadings, type Headings } from "./headings";
 import { hashPassword } from "./password";
 import { database } from "./prisma";
 import { defaultSettings, seedMedia, seedPages } from "./seed";
@@ -72,6 +73,11 @@ export async function livePages(): Promise<Page[]> {
 export const getSettings = cache(async (): Promise<Settings> => {
   const row = await (await prisma()).setting.findUnique({ where: { key: "site" } });
   return { ...defaultSettings, ...(row ? JSON.parse(row.value) : {}) };
+});
+
+export const getHeadings = cache(async (): Promise<Headings> => {
+  const row = await (await prisma()).setting.findUnique({ where: { key: "headings" } });
+  return cleanHeadings(row && JSON.parse(row.value));
 });
 
 export async function listMedia(): Promise<Media[]> {

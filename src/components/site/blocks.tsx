@@ -53,7 +53,7 @@ function Heading({ t, dark }: { t: BlockText; dark?: boolean }) {
   return (
     <div className="flex max-w-3xl flex-col gap-3">
       <Eyebrow text={t.eyebrow} dark={dark} />
-      {t.title && <h2 className={`font-display text-[34px] leading-10 font-medium text-balance md:text-headline-lg md:leading-13 ${dark ? "text-white" : "text-ink"}`}>{t.title}</h2>}
+      {t.title && <h2 className={`title title-section ${dark ? "title-on-dark" : ""}`}>{t.title}</h2>}
     </div>
   );
 }
@@ -67,9 +67,9 @@ function Hero({ block, page, lang, links, t: note }: SectionProps) {
   const isHome = page.slug === "home";
   return (
     <section id={block.id} className={`grid bg-navy text-white ${block.image ? "lg:min-h-[680px] lg:grid-cols-[11fr_13fr]" : ""}`}>
-      <div className="flex flex-col items-start justify-center gap-6 px-4 py-12 md:px-8 md:py-16 lg:ps-[max(2rem,calc((100vw-1280px)/2+2rem))] lg:pe-14">
+      <div className="@container flex flex-col items-start justify-center gap-6 px-4 py-12 md:px-8 md:py-16 lg:ps-[max(2rem,calc((100vw-1280px)/2+2rem))] lg:pe-14">
         <Eyebrow text={t.badge} dark />
-        <h1 className="max-w-4xl font-display text-display-sm text-balance md:text-display-lg">{t.headline}</h1>
+        <h1 className="title title-main title-on-dark max-w-4xl">{t.headline}</h1>
         <p className="max-w-prose text-body-lg text-pretty text-mist">{t.body}</p>
         {(t.cta1 || t.cta2) && <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-2">
           {t.cta1 && <Link href={isHome ? links.offer : links.contact} className="btn btn-gold px-8 py-4 text-[16px]">{t.cta1}</Link>}
@@ -121,7 +121,7 @@ function Portfolio({ block, page, t, lang }: SectionProps) {
       <div className="shell flex flex-col gap-8 md:gap-11">
         <div className="flex max-w-2xl flex-col gap-3">
           <Eyebrow text={t.eyebrow} />
-          {t.title && <Title className="font-display text-display-sm text-balance text-ink md:text-[56px] md:leading-15">{t.title}</Title>}
+          {t.title && <Title className="title title-main title-page">{t.title}</Title>}
           <Paragraphs text={t.body} className="text-muted" />
         </div>
         <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 md:gap-y-12 lg:grid-cols-3">
@@ -379,7 +379,7 @@ function Contact({ block, t, lang, settings }: SectionProps) {
           </div>
         </div>
         <div className="bg-white p-6 text-on-surface md:p-10 lg:col-span-7">
-          <FormTitle className="mb-2 font-display text-headline-md text-ink">{ar ? "اطلب استشارة" : "Request a Consultation"}</FormTitle>
+          <FormTitle className="title title-section title-form mb-2">{ar ? "اطلب استشارة" : "Request a Consultation"}</FormTitle>
           <p className="mb-6 text-body-sm text-muted">
             {ar ? "شاركنا الرمز البريدي لعقاركم ومتطلباتكم، وسيرد فريقنا في أقرب وقت." : "Share your property postcode and requirements. Our team will respond promptly."}
           </p>
