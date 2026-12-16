@@ -34,10 +34,6 @@ hosted on Cloudflare Workers.
      KV namespace on the first deploy.
 2. Worker → Settings → Variables and Secrets: add `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SITE_URL` and the
    `SMTP_*` values from `.env.example` (as secrets). Then redeploy.
-3. Optional, to put the content saved in `data/store` on the live site (replaces what is there):
-
-       npx wrangler login
-       node scripts/copy-data.mjs --remote
 
 The Worker must stay under 3 MB compressed on Cloudflare's free plan (it is about 2.8 MB).
 `npx wrangler deploy --dry-run` shows the size.
