@@ -92,12 +92,12 @@
 }
 
 @layer base {
-  /* Public website: warm ivory grounds and crisp architectural corners. The dashboard keeps the softer defaults. */
+  /* Public website: the logo's navy, thinned to pale blue grounds, and crisp architectural corners. The dashboard keeps the softer defaults. */
   .site {
-    --color-surface: #f7f2ea;
-    --color-surface-low: #efe7d8;
-    --color-line: #d8cfbf;
-    --color-muted: #4a463f;
+    --color-surface: #f7f9fd;
+    --color-surface-low: #e8eef8;
+    --color-line: #c9d4e7;
+    --color-muted: #434c5f;
     --radius-base: 2px;
     --radius-md: 2px;
     --radius-lg: 0px;
@@ -152,10 +152,24 @@
   .btn-gold:hover:not(:disabled) { background: var(--color-gold-soft); }
   .btn-dark { background: var(--color-ink); color: #fff; }
   .btn-dark:hover:not(:disabled) { background: var(--color-navy); }
+  .site .btn-dark { background: var(--color-navy); }
+  .site .btn-dark:hover:not(:disabled) { background: #143672; }
   .btn-ghost { border-color: rgb(217 226 255 / 0.4); color: #fff; }
   .btn-ghost:hover { border-color: var(--color-gold); color: var(--color-gold); }
   .btn-line { border-color: var(--color-line); background: var(--color-surface-low); color: var(--color-on-surface); }
   .btn-line:hover:not(:disabled) { border-color: var(--color-gold); }
+
+  /* The logo's ground: navy with light behind it. */
+  .night { background: radial-gradient(ellipse 90% 120% at 50% 0%, #143672, transparent 70%) var(--color-navy); }
+  /* The steps are joined by a gold line: down the side on phones, across the top on wider screens. */
+  .step { position: relative; }
+  .step:not(:last-child)::before {
+    content: ""; position: absolute; background: var(--color-gold); opacity: 0.55;
+    width: 1px; inset-inline-start: 27.5px; top: 68px; bottom: -28px;
+  }
+  @media (width >= 48rem) {
+    .step:not(:last-child)::before { width: auto; height: 1px; top: 27.5px; bottom: auto; inset-inline: 72px -20px; }
+  }
 
   .icon-btn {
     display: inline-flex; padding: 6px; border-radius: 8px; border: 1px solid var(--color-line);

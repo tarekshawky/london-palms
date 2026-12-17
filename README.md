@@ -40,3 +40,31 @@ The Worker must stay under 3 MB compressed on Cloudflare's free plan (it is abou
 
 Deploying from this computer (`npm run deploy`) works too, but Next.js bakes the values in `.env.local`
 into the build; prefer the dashboard's Git deploys.
+
+## Running on an ordinary Node.js server
+
+`npm run build:node` writes `node-app/`: the whole site, dashboard included, for Linux (x64) with Node.js 22.16 or newer.
+
+1. Upload `node-app/` outside the public web folder, copy `.env.example` to `.env` there and fill it in.
+2. Run `node start.js` (set `PORT`, and `HOSTNAME=127.0.0.1` behind a proxy).
+
+The database and uploaded photos are kept in `DATA_DIR`, by default `london-palms-data` beside `node-app/`; back that
+folder up. Brochure PDFs cannot be made there, as the server has no browser; the rest of the dashboard works.
+
+## The copy on PHP hosting (names.co.uk)
+
+`npm run export -- <live address> <public address>` saves the live website as plain files in `names-upload/`.
+`scripts/sync-static.mjs` keeps that copy up to date by itself: it runs on the hosting from a cron job, checks the
+live address, and replaces the files only when something changed and the whole export succeeded.
+
+## WordPress version (the live website)
+
+`www.londonpalms.co.uk` runs WordPress with the theme in `wordpress/london-palms/`. It shares its design with this project:
+the styles are built with Tailwind CSS from `src/app/globals.css`.
+
+1. Run `npm run export -- <live address> <public address>` once: the fonts and brochures come from its output.
+2. Run `npm run build:theme`. It writes `london-palms-theme.zip`, to upload under Appearance > Themes.
+
+Pages, photos and settings are added the first time the theme is switched on. After that they are edited in WordPress, and
+updating the theme leaves them alone. A change to a section has to be made twice: in `src/components/site/blocks.tsx` and in
+`wordpress/london-palms/inc/render.php`.

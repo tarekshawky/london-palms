@@ -228,33 +228,35 @@ function TextImage(props: SectionProps) {
 }
 
 function Services({ block, t, links }: SectionProps) {
-  const items = parseItems(t.items);
   return (
     <section id={block.id} className="py-16 md:py-24">
-      <div className="shell flex flex-col gap-8 md:gap-10">
-        <Heading t={t} />
-        <Paragraphs text={t.body} className="max-w-prose text-muted" />
-        <div className={`grid gap-x-9 gap-y-10 ${items.length % 3 === 0 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-          {items.map((it, i) => (
-            <article key={i} className="flex flex-col gap-3 border-t-2 border-gold pt-5">
-              <h3 className="text-title-lg">{it.title}</h3>
-              <p className="text-body-md text-pretty text-muted">{it.text}</p>
-              {it.points.length > 0 && (
-                <ul className="flex flex-col gap-1 pt-1">
-                  {it.points.map((p) => (
-                    <li key={p} className="flex items-baseline gap-3 text-body-md">
-                      <span className="size-1.5 shrink-0 -translate-y-0.5 rounded-full bg-gold" aria-hidden="true" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
+      <div className="shell grid gap-8 lg:grid-cols-12 lg:gap-14">
+        <div className="flex flex-col items-start gap-5 lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
+          <Heading t={t} />
+          <Paragraphs text={t.body} className="max-w-prose text-muted" />
+          {t.cta && <Link href={links.contact} className="btn btn-dark px-8 py-4 max-lg:hidden">{t.cta}</Link>}
+        </div>
+        <div className="flex flex-col gap-3 lg:col-span-8">
+          {parseItems(t.items).map((it, i) => (
+            <article key={i} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 border border-line bg-white p-5 md:gap-x-6 md:p-7">
+              {it.icon && (
+                <span className="night flex size-12 items-center justify-center rounded-base text-[26px] text-gold md:row-span-2 md:size-14 md:text-[30px]"><Icon name={it.icon} /></span>
               )}
+              <h3 className={`self-center text-title-lg ${it.icon ? "md:self-start" : "col-span-2"}`}>{it.title}</h3>
+              <div className={`col-span-2 grid gap-x-8 gap-y-3 md:grid-cols-2 ${it.icon ? "md:col-span-1" : ""}`}>
+                <p className="text-body-md text-pretty text-muted">{it.text}</p>
+                {it.points.length > 0 && (
+                  <ul className="flex flex-col gap-2">
+                    {it.points.map((p) => (
+                      <li key={p} className="flex items-start gap-2 text-body-md"><Icon name="check" className="mt-0.5 text-[20px] text-gold-text" />{p}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </article>
           ))}
+          {t.cta && <Link href={links.contact} className="btn btn-dark mt-3 px-8 py-4 lg:hidden">{t.cta}</Link>}
         </div>
-        {t.cta && (
-          <Link href={links.contact} className="self-start py-2 text-title-md underline decoration-gold decoration-1 underline-offset-8 hover:text-gold-text">{t.cta}</Link>
-        )}
       </div>
     </section>
   );
@@ -262,16 +264,16 @@ function Services({ block, t, links }: SectionProps) {
 
 function Steps({ block, t }: SectionProps) {
   return (
-    <section id={block.id} className="bg-surface-low py-16 md:py-20">
-      <div className="shell flex flex-col gap-8 md:gap-10">
-        <Heading t={t} />
+    <section id={block.id} className="night py-16 text-white md:py-24">
+      <div className="shell flex flex-col gap-10 md:gap-14">
+        <Heading t={t} dark />
         <ol className="grid gap-x-9 gap-y-10 md:grid-cols-3">
           {parseItems(t.items).map((it, i) => (
-            <li key={i} className="flex gap-5">
-              <span className="font-display text-[44px] leading-9 text-gold-text tabular-nums" aria-hidden="true">{i + 1}</span>
-              <div className="flex flex-col gap-2">
+            <li key={i} className="step flex gap-5 md:flex-col">
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full border border-gold font-display text-[30px] leading-none text-gold tabular-nums" aria-hidden="true">{i + 1}</span>
+              <div className="flex flex-col gap-2 pt-3.5 md:pt-0">
                 <h3 className="text-title-lg">{it.title}</h3>
-                <p className="text-body-md text-pretty text-muted">{it.text}</p>
+                <p className="text-body-md text-pretty text-mist">{it.text}</p>
               </div>
             </li>
           ))}

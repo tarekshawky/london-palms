@@ -70,20 +70,20 @@ const cta = (id: string, en: string, ar: string) =>
     { title: en, body: "Speak with our bilingual team in English or Arabic, with no obligation.", cta: "Request Consultation" },
     { title: ar, body: "تحدث مع فريقنا بالعربية أو الإنجليزية دون أي التزام.", cta: "اطلب استشارة" });
 const pillarsEn = [
-  "Property Care & Asset Protection | Structured protection for vacant or occupied residences, ensuring minor issues are resolved before they become costly repairs. | Scheduled inspections & regular visits; Asset protection & periodic photo reports",
-  "Maintenance Coordination | Proactive management of your property's upkeep, with qualified local contractors for every specialist trade. | Vetted contractor coordination; Electrical, plumbing, heating & finishes",
-  "Refurbishment & Project Management | End-to-end oversight of rehabilitation and renovation works across London. | Refurbishment oversight; Quality control at every stage",
-  "Cleaning Services | Regular and one-off cleaning to keep your home ready for you, your guests or new tenants. | Routine & deep cleaning; Pre-arrival & end-of-tenancy cleans",
-  "Security Arrangements | Practical measures to keep your property safe and secure while you are away. | Locks, alarms & CCTV arranged with trusted specialists; Security checks during scheduled visits",
-  "Gardening & Outdoor Care | Upkeep of gardens, patios and outdoor spaces so your property looks cared for all year round. | Lawn, hedge & planting care; Seasonal tidy-ups & leaf clearance",
+  "Property Care & Asset Protection | Structured protection for vacant or occupied residences, ensuring minor issues are resolved before they become costly repairs. | Scheduled inspections & regular visits; Asset protection & periodic photo reports | home_work",
+  "Maintenance Coordination | Proactive management of your property's upkeep, with qualified local contractors for every specialist trade. | Vetted contractor coordination; Electrical, plumbing, heating & finishes | build",
+  "Refurbishment & Project Management | End-to-end oversight of rehabilitation and renovation works across London. | Refurbishment oversight; Quality control at every stage | architecture",
+  "Cleaning Services | Regular and one-off cleaning to keep your home ready for you, your guests or new tenants. | Routine & deep cleaning; Pre-arrival & end-of-tenancy cleans | cleaning_services",
+  "Security Arrangements | Practical measures to keep your property safe and secure while you are away. | Locks, alarms & CCTV arranged with trusted specialists; Security checks during scheduled visits | shield",
+  "Gardening & Outdoor Care | Upkeep of gardens, patios and outdoor spaces so your property looks cared for all year round. | Lawn, hedge & planting care; Seasonal tidy-ups & leaf clearance | yard",
 ].join("\n");
 const pillarsAr = [
-  "رعاية العقار وحماية الأصول | حماية منظمة للعقارات الشاغرة أو المأهولة، تضمن معالجة المشكلات البسيطة قبل أن تتحول إلى إصلاحات مكلفة. | زيارات تفقدية مجدولة ومنتظمة; حماية الأصول وتقارير مصورة دورية",
-  "تنسيق أعمال الصيانة | إدارة استباقية لصيانة عقاركم مع مقاولين محليين مؤهلين في جميع التخصصات. | تنسيق المقاولين المعتمدين; الكهرباء والسباكة والتدفئة والتشطيبات",
-  "التجديد وإدارة المشاريع | إشراف متكامل على أعمال التأهيل والتجديد في لندن من البداية حتى التسليم. | الإشراف على التجديد; ضبط الجودة في كل مرحلة",
-  "خدمات التنظيف | تنظيف دوري أو لمرة واحدة ليبقى عقاركم جاهزاً لكم أو لضيوفكم أو للمستأجرين الجدد. | تنظيف دوري وتنظيف عميق; تنظيف قبل الوصول وعند انتهاء الإيجار",
-  "الترتيبات الأمنية | إجراءات عملية تحافظ على أمان عقاركم وسلامته أثناء غيابكم. | ترتيب الأقفال وأنظمة الإنذار والمراقبة عبر مختصين موثوقين; فحوصات أمنية خلال الزيارات المجدولة",
-  "العناية بالحدائق والمساحات الخارجية | صيانة الحدائق والأفنية والمساحات الخارجية ليبدو عقاركم بحالة ممتازة طوال العام. | قص العشب والسياج والعناية بالنباتات; تنظيف موسمي وإزالة أوراق الشجر",
+  "رعاية العقار وحماية الأصول | حماية منظمة للعقارات الشاغرة أو المأهولة، تضمن معالجة المشكلات البسيطة قبل أن تتحول إلى إصلاحات مكلفة. | زيارات تفقدية مجدولة ومنتظمة; حماية الأصول وتقارير مصورة دورية | home_work",
+  "تنسيق أعمال الصيانة | إدارة استباقية لصيانة عقاركم مع مقاولين محليين مؤهلين في جميع التخصصات. | تنسيق المقاولين المعتمدين; الكهرباء والسباكة والتدفئة والتشطيبات | build",
+  "التجديد وإدارة المشاريع | إشراف متكامل على أعمال التأهيل والتجديد في لندن من البداية حتى التسليم. | الإشراف على التجديد; ضبط الجودة في كل مرحلة | architecture",
+  "خدمات التنظيف | تنظيف دوري أو لمرة واحدة ليبقى عقاركم جاهزاً لكم أو لضيوفكم أو للمستأجرين الجدد. | تنظيف دوري وتنظيف عميق; تنظيف قبل الوصول وعند انتهاء الإيجار | cleaning_services",
+  "الترتيبات الأمنية | إجراءات عملية تحافظ على أمان عقاركم وسلامته أثناء غيابكم. | ترتيب الأقفال وأنظمة الإنذار والمراقبة عبر مختصين موثوقين; فحوصات أمنية خلال الزيارات المجدولة | shield",
+  "العناية بالحدائق والمساحات الخارجية | صيانة الحدائق والأفنية والمساحات الخارجية ليبدو عقاركم بحالة ممتازة طوال العام. | قص العشب والسياج والعناية بالنباتات; تنظيف موسمي وإزالة أوراق الشجر | yard",
 ].join("\n");
 const stepsEn = [
   "Schedule a Consultation | Speak with our bilingual team in English or Arabic with no commitments or obligations.",

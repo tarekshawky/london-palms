@@ -3,10 +3,12 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { PrismaD1 } from "@prisma/adapter-d1";
 import { MIGRATIONS } from "@/generated/migrations";
 import { PrismaClient } from "@/generated/prisma/client";
+import { nodeStorage } from "./node-storage";
 
 /*
  * The database is Cloudflare D1 (binding LP_DB), on Cloudflare and in `npm run dev`, which uses a local copy
  * under .wrangler/. Uploaded images are in Workers KV (binding LP_FILES), being too large for database rows.
+ * On an ordinary Node.js server (scripts/build-node.mjs), DATA_DIR is set and both are kept in that folder instead.
  */
 
 /* Just the parts of the Cloudflare bindings used here. */
@@ -24,14 +26,15 @@ type Browser = {
     pdfOptions: { printBackground: boolean; preferCSSPageSize: boolean };
   }): Promise<Response>;
 };
-type Env = { LP_DB: D1; LP_FILES: KV; BROWSER: Browser };
+type Env = { LP_DB: D1; LP_FILES: KV; BROWSER?: Browser };
 
 const load = async () => (await getCloudflareContext({ async: true })).env as unknown as Env;
 
 // In `next dev`, asking for the bindings starts a local Cloudflare runtime. Requests must share one:
 // several starting together lock each other out of the local database files.
-const dev = globalThis as unknown as { __lpBindings?: Promise<Env> };
-const bindings = () =>
+const dev = globalThis as unknown as { __lpBindings?: Promise<Env>; __lpNode?: Env };
+const bindings = async (): Promise<Env> =>
+  process.env.DATA_DIR ? (dev.__lpNode ??= nodeStorage(process.env.DATA_DIR)) :
   process.env.NODE_ENV !== "development" ? load() : (dev.__lpBindings ??= load().catch((e) => {
     dev.__lpBindings = undefined; // try again on the next request
     throw e;
@@ -41,7 +44,9 @@ const bindings = () =>
 export async function printPdf(html: string) {
   // `next dev` would wait for itself forever: it starts the browser from the same process that waits for the answer.
   if (process.env.NODE_ENV === "development") return new Response("PDFs are made on the live site and in `npm run preview`, not in `npm run dev`.", { status: 501 });
-  return (await bindings()).BROWSER.quickAction("pdf", {
+  const browser = (await bindings()).BROWSER;
+  if (!browser) return new Response("This server has no browser to make PDFs with.", { status: 501 });
+  return browser.quickAction("pdf", {
     html, gotoOptions: { waitUntil: "networkidle0", timeout: 45_000 }, pdfOptions: { printBackground: true, preferCSSPageSize: true },
   });
 }

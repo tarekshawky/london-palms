@@ -13,7 +13,7 @@ type ItemField = "text" | "points" | "icon" | "image";
 // Besides a title, what one item of each block type shows on the website.
 const FIELDS: Partial<Record<BlockType, ItemField[]>> = {
   cards: ["icon", "text"],
-  services: ["text", "points"],
+  services: ["icon", "text", "points"],
   steps: ["text"],
   testimonials: ["text"],
   faq: ["text"],

@@ -42,6 +42,7 @@ next-env.d.ts
 
 !.env.example
 /data/
+/names-upload*
 
 # cloudflare
 /.open-next/
@@ -51,3 +52,6 @@ next-env.d.ts
 # prisma
 /src/generated/
 /prisma/scratch.db*
+/node-app*
+/theme-build/
+/london-palms-theme.zip

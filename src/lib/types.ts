@@ -11,7 +11,7 @@ export type Block = { id: string; type: BlockType; visible: boolean; image: stri
 export const ITEM_ICONS = [
   "home_work", "verified_user", "architecture", "event_repeat", "shield", "build", "handshake", "fact_check", "call", "assignment_turned_in",
   "photo_library", "verified", "photo_camera", "apartment", "public", "translate", "engineering", "key", "star", "payments", "support_agent",
-  "description", "schedule", "home", "cleaning_services", "plumbing", "mail", "location_on",
+  "description", "schedule", "home", "cleaning_services", "plumbing", "mail", "location_on", "yard",
 ] as const;
 
 export type PageText = { badge: string; headline: string; body: string; cta1: string; cta2: string; seoTitle: string; seoDesc: string };

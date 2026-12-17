@@ -93,12 +93,16 @@ export function Footer({ lang, settings, pages }: { lang: Lang; settings: Settin
       </div>
 
       <div className="border-t border-mist/20">
-        <div className="shell py-6">
+        <div className="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6">
           <p className="text-body-sm text-mist">
             © {new Date().getFullYear()} {ar ? "لندن بالمز للخدمات" : "London Palms Services Ltd"}
             {settings.companyNo && (
               <> · {ar ? "رقم الشركة" : "Company No."} <bdi dir="ltr">{settings.companyNo}</bdi> · {ar ? "مسجلة في إنجلترا وويلز" : "Registered in England & Wales"}</>
             )}
+          </p>
+          <p className="text-body-sm text-mist">
+            {ar ? "تصميم" : "Design by"}{" "}
+            <a href="https://tarekshawky.netlify.app/" target="_blank" rel="noopener" className="inline-block py-1 text-white underline decoration-gold decoration-1 underline-offset-4 transition-colors hover:text-gold">{ar ? "طارق شوقي" : "Tarek Shawky"}</a>
           </p>
         </div>
       </div>

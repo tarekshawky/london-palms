@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Set by scripts/build-node.mjs. The Cloudflare build chooses its own output.
+  output: process.env.BUILD_NODE ? "standalone" : undefined,
   experimental: { serverActions: { bodySizeLimit: "6mb" }, inlineCss: true },
   poweredByHeader: false,
   // Build and development tools that end up in the server file trace but never run on the site. Left in, the

@@ -1,0 +1,9 @@
+{
+  "settings": { "phone": "+44 7368 523520", "whatsapp": "+44 7368 523520" },
+  "pages": {
+    "about": { "hide": ["cards"] },
+    "our-properties": { "nav": false },
+    "gallery": { "published": true },
+    "contractors": { "published": true }
+  }
+}
