@@ -164,7 +164,7 @@ function lp_footer(string $lang): void
   </div>
   <div class="border-t border-mist/20"><div class="shell flex flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6">
     <p class="text-body-sm text-mist">© <?= wp_date('Y') ?> <?= lp_site_name($lang) ?><?php if ($s['companyNo']): ?> · <?= $ar ? 'رقم الشركة' : 'Company No.' ?> <bdi dir="ltr"><?= esc_html($s['companyNo']) ?></bdi> · <?= $ar ? 'مسجلة في إنجلترا وويلز' : 'Registered in England &amp; Wales' ?><?php endif ?></p>
-    <p class="text-body-sm text-mist"><?= $ar ? 'تصميم' : 'Design by' ?> <a href="https://tarekshawky.netlify.app/" target="_blank" rel="noopener" class="inline-block py-1 text-white underline decoration-gold decoration-1 underline-offset-4 transition-colors hover:text-gold"><?= $ar ? 'طارق شوقي' : 'Tarek Shawky' ?></a></p>
+    <p class="text-body-sm text-mist"><?= $ar ? 'تصميم' : 'Design by' ?> <a href="https://tarekshawky.vercel.app/" target="_blank" rel="noopener" class="inline-block py-1 text-white underline decoration-gold decoration-1 underline-offset-4 transition-colors hover:text-gold"><?= $ar ? 'طارق شوقي' : 'Tarek Shawky' ?></a></p>
   </div></div>
 </footer>
 <?php wp_footer(); ?>

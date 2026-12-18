@@ -18,8 +18,7 @@ add_action('admin_post_lp_mail', function () {
     if (!current_user_can('manage_options')) wp_die('', 403);
     check_admin_referer('lp_mail');
     $new = (string) wp_unslash($_POST['password'] ?? '');
-    if ($new !== '') lp_save_mail_password($new);
-    $error = lp_mail_password() === '' ? 'none' : lp_mail_test();
+    $error = $new !== '' ? lp_mail_try($new) : lp_mail_test();
     set_transient('lp_mail_result_' . get_current_user_id(), $error === '' ? 'ok' : $error, 60);
     wp_safe_redirect(admin_url('admin.php?page=lp-mail'));
     exit;
@@ -29,21 +28,25 @@ function lp_mail_screen(): void
 {
     $email = lp_settings()['email'];
     $set = lp_mail_password() !== '';
+    $spf = lp_mail_spf(true);
     $key = 'lp_mail_result_' . get_current_user_id();
     $result = get_transient($key);
     delete_transient($key);
     echo '<div class="wrap lp-settings"><h1>' . esc_html(lp_t('Email', 'الإيميل')) . '</h1>';
     if ($result === 'ok') echo '<div class="notice notice-success"><p>' . esc_html(sprintf(lp_t('A test message was sent to %s. Check that it is in the inbox.', 'تم إرسال رسالة تجربة إلى %s. تأكد من وصولها إلى صندوق الوارد.'), $email)) . '</p></div>';
-    elseif ($result === 'none') echo '<div class="notice notice-error"><p>' . esc_html(lp_t('Enter the mailbox password first.', 'اكتب كلمة مرور صندوق البريد أولاً.')) . '</p></div>';
-    elseif ($result) echo '<div class="notice notice-error"><p>' . esc_html(lp_t('The test message could not be sent. Check the password and try again.', 'تعذّر إرسال رسالة التجربة. راجع كلمة المرور وحاول مرة أخرى.')) . '</p><p dir="ltr"><code>' . esc_html($result) . '</code></p></div>';
+    elseif ($result) echo '<div class="notice notice-error"><p>' . esc_html(lp_t('The mailbox did not accept this password, so it was not saved. Check that it opens the mailbox in webmail, and that "Auth SMTP" is active for the domain in your names.co.uk control panel: it can have a password of its own.', 'لم يقبل صندوق البريد كلمة المرور هذه، لذلك لم تُحفظ. تأكد أنها تفتح البريد في Webmail، وأن خدمة «Auth SMTP» مفعّلة للدومين في لوحة names.co.uk، فقد تكون لها كلمة مرور خاصة بها.')) . '</p><p dir="ltr"><code>' . esc_html($result) . '</code></p></div>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="lp_mail">';
     wp_nonce_field('lp_mail');
-    echo '<section><h2>' . esc_html(lp_t('Send through your own mailbox', 'الإرسال من خلال صندوق بريدك')) . '</h2><p>'
+    echo '<section><h2>' . esc_html(lp_t('Now', 'الوضع الآن')) . '</h2><p><span class="dashicons ' . ($set || $spf ? 'dashicons-yes-alt" style="color:#00803c' : 'dashicons-warning" style="color:#996800') . '"></span> '
+        . esc_html($set ? lp_t('Messages are sent through your mailbox.', 'تُرسل الرسائل من خلال صندوق بريدك.') : ($spf ? lp_t('Messages are sent by the web server, and your domain allows it. No password is needed.', 'تُرسل الرسائل من سيرفر الموقع ودومينك يسمح بذلك. لا حاجة إلى كلمة مرور.')
+            : lp_t('Messages are sent by the web server, but your domain does not allow it yet, so they may land in the spam folder. Change the SPF record (TXT) of the domain to:', 'تُرسل الرسائل من سيرفر الموقع، لكن دومينك لا يسمح بذلك بعد، فقد تصل إلى البريد غير المرغوب. غيّر سجل SPF ‏(TXT) للدومين إلى:'))) . '</p>'
+        . ($set || $spf ? '' : '<p dir="ltr"><code>v=spf1 include:spf.hosts.co.uk ' . LP_MAIL_SPF . ' ~all</code></p>') . '</section>';
+    echo '<section><h2>' . esc_html(lp_t('Send through your own mailbox (optional)', 'الإرسال من خلال صندوق بريدك (اختياري)')) . '</h2><p>'
         . esc_html(lp_t('Messages from the contact form are then sent by your email provider, so they reach the inbox rather than the spam folder.', 'تُرسل رسائل نموذج التواصل من مزوّد بريدك نفسه، فتصل إلى صندوق الوارد بدلاً من البريد غير المرغوب.')) . '</p><div class="lp-grid">'
         . '<div class="lp-field"><span>' . esc_html(lp_t('Mailbox', 'صندوق البريد')) . '</span><bdi dir="ltr">' . esc_html($email) . '</bdi></div>'
         . '<label class="lp-field"><span>' . esc_html(lp_t('Password of this mailbox', 'كلمة مرور هذا الصندوق')) . '</span><input type="password" name="password" dir="ltr" autocomplete="new-password"><small>'
-        . esc_html($set ? lp_t('A password is saved. Leave this empty to keep it.', 'توجد كلمة مرور محفوظة. اترك الخانة فارغة للإبقاء عليها.') : lp_t('The one used to read this email, not the dashboard password.', 'هي كلمة المرور التي تفتح بها هذا البريد، وليست كلمة مرور لوحة التحكم.')) . '</small></label></div>';
-    submit_button(lp_t('Save and send a test message', 'حفظ وإرسال رسالة تجربة'));
+        . esc_html($set ? lp_t('A password is saved. Leave this empty to keep it.', 'توجد كلمة مرور محفوظة. اترك الخانة فارغة للإبقاء عليها.') : lp_t('The Auth SMTP password if there is one, otherwise the one used to read this email. Not the dashboard password.', 'كلمة مرور Auth SMTP إن وُجدت، وإلا فكلمة المرور التي تفتح بها هذا البريد. ليست كلمة مرور لوحة التحكم.')) . '</small></label></div>';
+    submit_button($set ? lp_t('Save and send a test message', 'حفظ وإرسال رسالة تجربة') : lp_t('Send a test message', 'إرسال رسالة تجربة'));
     echo '</section></form></div>';
 }
 

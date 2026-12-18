@@ -102,7 +102,7 @@ export function Footer({ lang, settings, pages }: { lang: Lang; settings: Settin
           </p>
           <p className="text-body-sm text-mist">
             {ar ? "تصميم" : "Design by"}{" "}
-            <a href="https://tarekshawky.netlify.app/" target="_blank" rel="noopener" className="inline-block py-1 text-white underline decoration-gold decoration-1 underline-offset-4 transition-colors hover:text-gold">{ar ? "طارق شوقي" : "Tarek Shawky"}</a>
+            <a href="https://tarekshawky.vercel.app/" target="_blank" rel="noopener" className="inline-block py-1 text-white underline decoration-gold decoration-1 underline-offset-4 transition-colors hover:text-gold">{ar ? "طارق شوقي" : "Tarek Shawky"}</a>
           </p>
         </div>
       </div>

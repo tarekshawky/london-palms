@@ -74,7 +74,7 @@ function lp_mail_inquiry(array $v, string $lang): bool
     $to = lp_settings()['email'];
     if (!is_email($to)) return false;
     $name = str_replace(['"', '<', '>', ',', ';'], ' ', $v['name']);
-    return wp_mail($to, "New website inquiry: {$v['name']}", implode("\n", [
+    return lp_mail($to, "New website inquiry: {$v['name']}", implode("\n", [
         "Name: {$v['name']}", "Email: {$v['email']}", 'Phone: ' . ($v['phone'] ?: '-'), 'Service: ' . LP_SERVICES[$v['service']]['en'],
         'Website language: ' . ($lang === 'ar' ? 'Arabic' : 'English'), '', $v['message'] ?: '(no message)', '', '--', 'Reply to this email to answer the client directly.',
     ]), ["From: London Palms Website <$to>", "Reply-To: $name <{$v['email']}>"]);
